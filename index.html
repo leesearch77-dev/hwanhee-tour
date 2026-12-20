@@ -1,0 +1,2722 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>환희투어 — 우리끼리 여행 플래너</title>
+  <meta name="theme-color" content="#2563eb" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="환희투어" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%232563eb'/><text x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='54'>✈️</text></svg>" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --primary: #4f46e5;
+      --primary-dark: #4338ca;
+      --bg: #f5f6f9;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --danger: #ef4444;
+      --success: #10b981;
+      --line: #d1d5db;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", sans-serif; }
+    body { background: var(--bg); color: var(--text); line-height: 1.45; padding-bottom: 76px; -webkit-tap-highlight-color: transparent; }
+    button { cursor: pointer; border: none; background: none; font: inherit; }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    input, select, textarea { font: inherit; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; width: 100%; background: #fff; }
+    input:focus, select:focus, textarea:focus { outline: 2px solid #c7d2fe; border-color: var(--primary); }
+
+    body.viewer-mode .edit-only { display: none !important; }
+
+    /* NOL-style clean sticky header */
+    header {
+      position: sticky; top: 0; z-index: 500;
+      background: #ffffff;
+      border-bottom: 1px solid #eef0f4;
+      padding: 10px 16px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 8px; font-weight: 900; font-size: 20px; letter-spacing: -0.02em; color: var(--primary); cursor: pointer; }
+    .badge { font-size: 11px; padding: 2px 8px; border-radius: 999px; font-weight: 700; cursor: pointer; }
+    .badge-cloud { background: #ecfdf5; color: #059669; }
+    .badge-saving { background: #eef2ff; color: var(--primary); }
+    .badge-error { background: #fef2f2; color: #dc2626; }
+    .badge-local { background: #f3f4f6; color: #4b5563; }
+    .badge-pending { background: #fffbeb; color: #b45309; }
+    .badge-viewer { background: #f5f3ff; color: #6d28d9; cursor: default; }
+    .header-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+
+    .btn {
+      padding: 7px 12px; border-radius: 999px; font-weight: 700; font-size: 12px;
+      display: inline-flex; align-items: center; gap: 4px; transition: 0.15s;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-outline { background: #fff; color: var(--text); border: 1px solid var(--border); }
+    .btn-outline:hover { background: #f9fafb; }
+    .btn-danger { background: #fee2e2; color: var(--danger); }
+    .btn-success { background: #dcfce7; color: #15803d; }
+    .btn-sm { padding: 5px 10px; font-size: 12px; border-radius: 999px; }
+
+    .container { max-width: 1220px; margin: 0 auto; padding: 0 16px 24px; }
+    .card { background: var(--card); border: 1px solid #eef0f4; border-radius: 16px; padding: 16px; box-shadow: 0 1px 2px rgba(17,24,39,0.03); }
+
+    /* Auth Gate */
+    .auth-gate { min-height: calc(100vh - 70px); display: flex; align-items: center; justify-content: center; padding: 20px; }
+    .auth-box {
+      background: #fff; border: 1px solid #eef0f4; border-radius: 24px;
+      padding: 32px 24px; max-width: 420px; width: 100%; text-align: center;
+      box-shadow: 0 12px 32px rgba(17,24,39,0.06);
+    }
+    .google-btn {
+      width: 100%; justify-content: center; padding: 12px 16px; font-size: 15px;
+      background: #fff; color: #111827; border: 1px solid #d1d5db; border-radius: 14px;
+      font-weight: 700; display: inline-flex; align-items: center; gap: 10px;
+    }
+
+    /* Home */
+    .hero { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding: 20px 0 16px; }
+    .trip-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+    .trip-card { cursor: pointer; transition: transform 0.15s, box-shadow 0.15s; }
+    .trip-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(17,24,39,0.06); }
+    .trip-code { font-family: monospace; background: #eef2ff; color: var(--primary); padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 800; }
+
+    /* Trip header & NOL-style tabs */
+    .trip-top-meta { padding: 16px 0 8px; display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 8px; }
+    .tabs { display: flex; gap: 4px; overflow-x: auto; padding: 0 2px; margin-bottom: 14px; border-bottom: 1px solid #eef0f4; }
+    .tab { padding: 10px 14px; border-bottom: 2.5px solid transparent; font-weight: 700; font-size: 14px; color: var(--muted); white-space: nowrap; }
+    .tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+
+    /* NOL split/sheet schedule layout */
+    .schedule-layout { display: grid; grid-template-columns: 1.02fr 1fr; gap: 18px; align-items: start; }
+    .map-panel { position: relative; width: 100%; overflow: hidden; }
+    .sheet-handle-wrap { display: none; }
+    @media (max-width: 900px) {
+      .schedule-layout { display: flex; flex-direction: column; gap: 0; }
+      .map-panel {
+        position: relative; z-index: 10;
+        width: calc(100% + 32px);
+        border-radius: 0 !important; border-left: none !important; border-right: none !important;
+        padding: 0 !important; margin: 0 -16px 0 !important;
+        height: 280px; transition: height 0.22s ease;
+      }
+      .map-panel.dragging { transition: none; }
+      #trip-map { width: 100% !important; height: 100% !important; border-radius: 0 !important; border: none !important; }
+      .schedule-sheet {
+        position: relative; z-index: 20;
+        background: #fff; border-radius: 22px 22px 0 0;
+        margin: -18px -16px 0; padding: 6px 16px 24px;
+        box-shadow: 0 -6px 20px rgba(17,24,39,0.08);
+      }
+      .sheet-handle-wrap {
+        display: flex; justify-content: center; align-items: center;
+        padding: 10px 0 12px; cursor: ns-resize; touch-action: none; user-select: none;
+      }
+      .sheet-handle { width: 44px; height: 5px; border-radius: 999px; background: #cbd5e1; }
+    }
+    @media (min-width: 901px) {
+      .map-panel { position: sticky; top: 72px; padding: 0 !important; height: 560px; }
+      #trip-map { width: 100%; height: 100%; border-radius: 16px; border: 1px solid #eef0f4; }
+    }
+    .map-overlay-controls {
+      position: absolute; top: 10px; right: 10px; z-index: 450;
+      display: flex; gap: 6px;
+    }
+    .map-overlay-controls .btn { background: rgba(255,255,255,0.95); backdrop-filter: blur(6px); box-shadow: 0 2px 8px rgba(17,24,39,0.12); }
+
+    /* NOL Day pills */
+    .day-pills { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 14px; padding-bottom: 4px; scrollbar-width: none; }
+    .day-pills::-webkit-scrollbar { display: none; }
+    .day-pill {
+      padding: 7px 16px; border-radius: 999px; font-size: 13px; font-weight: 700;
+      border: 1px solid #e5e7eb; background: #fff; color: #6b7280; white-space: nowrap;
+    }
+    .day-pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    .day-section-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 12px; padding-bottom: 6px;
+    }
+    .day-heading-wrap { display: flex; align-items: baseline; gap: 6px; }
+    .day-heading-sub { font-size: 13px; color: var(--muted); font-weight: 600; }
+
+    #trip-map { width: 100%; height: 480px; z-index: 1; background: #e5e7eb; }
+    #picker-map { width: 100%; height: 220px; border-radius: 12px; border: 1px solid var(--border); margin-top: 8px; z-index: 1; }
+
+    /* NOL Timeline Place Cards */
+    .timeline-row { display: grid; grid-template-columns: 44px 1fr; gap: 10px; align-items: stretch; }
+    .timeline-rail { display: flex; flex-direction: column; align-items: center; }
+    .place-num {
+      width: 24px; height: 24px; border-radius: 50%; background: var(--primary); color: #fff;
+      font-size: 12px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .place-time { font-size: 11px; color: var(--muted); font-weight: 600; margin-top: 4px; text-align: center; }
+    .timeline-connector {
+      flex: 1; width: 2px; background: #e5e7eb; margin: 6px 0; min-height: 22px; position: relative;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .dist-pill {
+      position: relative; z-index: 2;
+      background: #fff; border: 1px solid #c7d2fe; color: var(--primary);
+      font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px;
+      white-space: nowrap; box-shadow: 0 1px 3px rgba(79,70,229,0.1);
+      text-decoration: none; display: inline-flex; align-items: center; gap: 2px;
+      transition: background 0.15s, transform 0.1s;
+    }
+    .dist-pill:hover, .dist-pill:active {
+      background: #eef2ff; border-color: var(--primary);
+    }
+    .place-item {
+      border: 1px solid #eef0f4; border-radius: 14px; padding: 13px 14px; background: #fff;
+      margin-bottom: 10px; cursor: pointer; transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .place-item:hover { border-color: #c7d2fe; box-shadow: 0 4px 12px rgba(79,70,229,0.06); }
+    .place-title { font-weight: 800; font-size: 15px; color: #111827; letter-spacing: -0.01em; }
+    .place-cat { font-size: 12px; color: var(--muted); font-weight: 500; margin-top: 2px; }
+    .place-memo { font-size: 12px; color: #4b5563; margin-top: 6px; white-space: pre-line; }
+    .place-photos { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+    .place-photo-thumb { width:64px; height:64px; object-fit:cover; border-radius:10px; border:1px solid #e5e7eb; cursor:pointer; }
+    .photo-preview-grid { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+    .photo-preview-item { position:relative; width:74px; height:74px; }
+    .photo-preview-item img { width:100%; height:100%; object-fit:cover; border-radius:10px; border:1px solid #e5e7eb; }
+    .photo-remove-btn { position:absolute; top:-6px; right:-6px; width:20px; height:20px; border-radius:50%; background:#111827; color:#fff; font-size:11px; font-weight:700; display:flex; align-items:center; justify-content:center; }
+    .place-item.memo-card { background: #fffbeb; border-color: #fde68a; }
+    .place-item.memo-card:hover { border-color: #f59e0b; box-shadow: 0 4px 12px rgba(245,158,11,0.1); }
+    .memo-num { width: 24px; height: 24px; border-radius: 50%; background: #fef3c7; color: #b45309; border: 1px solid #fcd34d; font-size: 12px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .lightbox-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.88); z-index: 3000; display: none; align-items: center; justify-content: center; padding: 16px; }
+    .lightbox-backdrop.open { display: flex; }
+    .lightbox-img { max-width: 95vw; max-height: 85vh; border-radius: 12px; object-fit: contain; box-shadow: 0 12px 32px rgba(0,0,0,0.45); }
+    .lightbox-close { position: fixed; top: 16px; right: 16px; width: 38px; height: 38px; border-radius: 50%; background: rgba(255,255,255,0.2); color: #fff; font-size: 18px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+    .place-actions-compact { display: flex; gap: 3px; flex-shrink: 0; }
+    .icon-btn {
+      width: 28px; height: 28px; border-radius: 8px; border: 1px solid #e5e7eb; background: #fff;
+      color: #374151; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;
+    }
+    .icon-btn:hover { background: #f3f4f6; }
+    .icon-btn.danger { color: var(--danger); border-color: #fecaca; background: #fef2f2; }
+
+    /* Budget */
+    .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .progress-wrap { height: 10px; background: #e5e7eb; border-radius: 999px; overflow: hidden; margin-top: 8px; }
+    .progress-bar { height: 100%; background: var(--primary); transition: width 0.3s; }
+    .row-item { display: flex; justify-content: space-between; align-items: center; padding: 11px 0; border-bottom: 1px solid #eef0f4; gap: 10px; }
+    .row-item:last-child { border-bottom: none; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(17,24,39,0.55); z-index: 1000;
+      display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal { background: #fff; border-radius: 20px; width: 100%; max-width: 540px; max-height: 90vh; overflow-y: auto; padding: 20px; }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 5px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    .hidden { display: none !important; }
+    .muted { color: var(--muted); font-size: 13px; }
+    .toast {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+      background: #111827; color: #fff; padding: 10px 18px; border-radius: 999px;
+      font-size: 13px; font-weight: 600; z-index: 2000; display: none;
+      max-width: 90vw; text-align: center; box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    }
+
+    @media print {
+      header, .tabs, .map-panel, .no-print, .day-pills { display: none !important; }
+      body { background: #fff; padding: 0; }
+      .card { border: none; box-shadow: none; padding: 0; }
+      .schedule-layout { display: block; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <span onclick="goHome()">✈️ 환희투어</span>
+    <span id="sync-badge" class="badge badge-local" title="클릭하면 동기화 상태 확인 및 재시도" onclick="onSyncBadgeClick()">로그인 필요</span>
+    <span id="role-badge" class="badge badge-viewer hidden">👀 뷰어 (읽기 전용)</span>
+  </div>
+  <div class="header-actions">
+    <div id="trip-header-actions" class="header-actions hidden">
+      <button class="btn btn-outline btn-sm" onclick="openShareModal()">🔗 공유</button>
+      <button class="btn btn-outline btn-sm edit-only" onclick="openImportModal()">📥 이관/백업</button>
+      <button class="btn btn-outline btn-sm" onclick="window.print()">📄 PDF</button>
+      <button class="btn btn-outline btn-sm" onclick="goHome()">목록</button>
+    </div>
+    <button id="btn-admin-panel" class="btn btn-outline btn-sm hidden" onclick="openAdminModal()">👑 회원 관리 <span id="admin-pending-count" class="badge badge-error hidden" style="margin-left:2px;">0</span></button>
+    <button id="btn-logout" class="btn btn-outline btn-sm hidden" onclick="handleLogout()">로그아웃</button>
+  </div>
+</header>
+
+<!-- AUTH GATE VIEW -->
+<main id="auth-gate" class="auth-gate">
+  <div class="auth-box">
+    <div style="font-size:44px; margin-bottom:10px;">✈️</div>
+    <h1 style="font-size:22px; font-weight:800; margin-bottom:6px;">환희투어</h1>
+    <p id="auth-msg" class="muted" style="margin-bottom:22px;">승인된 구글 계정으로 로그인해야 이용할 수 있습니다.</p>
+
+    <div id="auth-login-area">
+      <button class="google-btn" onclick="handleGoogleLogin()">
+        <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+        Google 계정으로 로그인
+      </button>
+    </div>
+
+    <div id="auth-status-area" class="hidden">
+      <div id="auth-user-email" style="font-weight:700; margin-bottom:14px; color:var(--primary);"></div>
+      <button class="btn btn-outline" style="width:100%; justify-content:center;" onclick="handleLogout()">다른 계정으로 로그인</button>
+    </div>
+  </div>
+</main>
+
+<!-- HOME VIEW -->
+<main id="home-view" class="container hidden">
+  <div class="hero">
+    <div>
+      <h1 style="font-size:24px; font-weight:800;">우리끼리 여행 아카이브</h1>
+      <p class="muted">광고 없이 일정 동시 편집 · 지도 동선 · 가계부 정산을 한 번에</p>
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button class="btn btn-outline" onclick="joinByCodePrompt()">🔑 초대코드 입장</button>
+      <button class="btn btn-outline edit-only" onclick="createSampleTrip()">✨ 도쿄 샘플 체험</button>
+      <button class="btn btn-primary edit-only" onclick="openNewTripModal()">+ 새 여행 만들기</button>
+    </div>
+  </div>
+  <div id="trip-list" class="trip-grid"></div>
+</main>
+
+<!-- TRIP DETAIL VIEW -->
+<main id="trip-view" class="container hidden">
+  <div class="trip-top-meta">
+    <div>
+      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+        <h2 id="v-title" style="font-size:22px; font-weight:900; letter-spacing:-0.02em;"></h2>
+        <span id="v-code" class="trip-code"></span>
+        <button class="btn btn-outline btn-sm no-print edit-only" onclick="openEditTripModal()">✏️ 수정</button>
+      </div>
+      <p id="v-meta" class="muted" style="margin-top:2px;"></p>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="schedule" onclick="switchTab('schedule')">🗺️ 일정 & 동선</button>
+    <button class="tab" data-tab="budget" onclick="switchTab('budget')">💰 가계부 & 정산</button>
+    <button class="tab" data-tab="bookings" onclick="switchTab('bookings')">🎫 예약 보관함</button>
+    <button class="tab" data-tab="checklist" onclick="switchTab('checklist')">✅ 체크리스트</button>
+  </div>
+
+  <!-- TAB 1: SCHEDULE -->
+  <section id="tab-schedule">
+    <div class="schedule-layout">
+      <div class="map-panel card" id="map-panel">
+        <div class="map-overlay-controls">
+          <button class="btn btn-sm" id="map-size-btn" onclick="cycleMobileMapSize()">↕️ 지도 크기</button>
+          <button class="btn btn-sm" id="tile-btn" onclick="cycleTileLayer()">지도: 구글</button>
+        </div>
+        <div id="trip-map"></div>
+      </div>
+      <div class="schedule-sheet">
+        <div class="sheet-handle-wrap" id="sheet-handle" title="위아래로 드래그하거나 탭해서 지도 크기 조절">
+          <div class="sheet-handle"></div>
+        </div>
+        <div class="day-pills" id="day-pills"></div>
+        <div class="day-section-header no-print">
+          <div class="day-heading-wrap">
+            <strong id="day-heading" style="font-size:17px; font-weight:800;">Day 1</strong>
+            <span id="day-date-sub" class="day-heading-sub"></span>
+          </div>
+          <div class="edit-only" style="display:flex; gap:6px;">
+            <button class="btn btn-outline btn-sm" onclick="openMemoModal()">📝 메모 추가</button>
+            <button class="btn btn-primary btn-sm" onclick="openPlaceModal()">+ 장소 등록</button>
+          </div>
+        </div>
+        <div id="place-list"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: BUDGET -->
+  <section id="tab-budget" class="hidden">
+    <div class="summary-grid">
+      <div class="card">
+        <div class="muted">총 지출 (원화 환산)</div>
+        <div id="b-total-krw" style="font-size:22px; font-weight:800; margin-top:4px;">0원</div>
+        <div class="progress-wrap"><div id="b-progress" class="progress-bar" style="width:0%"></div></div>
+        <div id="b-budget-label" class="muted" style="margin-top:6px; font-size:12px;"></div>
+      </div>
+      <div class="card">
+        <div class="muted">1인당 평균 부담액</div>
+        <div id="b-per-person" style="font-size:22px; font-weight:800; margin-top:4px;">0원</div>
+        <div id="b-rate-label" class="muted" style="margin-top:6px; font-size:12px;"></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:14px;">
+      <strong style="display:block; margin-bottom:8px;">💸 1/N 최소 송금 정산</strong>
+      <div id="settlement-list" class="muted">정산 내역이 없습니다.</div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <strong>지출 내역</strong>
+        <button class="btn btn-primary btn-sm edit-only" onclick="openExpenseModal()">+ 지출 기록</button>
+      </div>
+      <div id="expense-list"></div>
+    </div>
+  </section>
+
+  <!-- TAB 3: BOOKINGS -->
+  <section id="tab-bookings" class="hidden">
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <strong>항공 · 숙소 · 티켓 예약 보관함</strong>
+        <button class="btn btn-primary btn-sm edit-only" onclick="openBookingModal()">+ 예약 추가</button>
+      </div>
+      <div id="booking-list"></div>
+    </div>
+  </section>
+
+  <!-- TAB 4: CHECKLIST -->
+  <section id="tab-checklist" class="hidden">
+    <div class="card">
+      <div class="edit-only" style="display:flex; gap:8px; margin-bottom:14px;">
+        <input id="new-check-input" placeholder="준비물 입력 (예: 돼지코, 여권, eSIM)" onkeydown="if(event.key==='Enter') addCheckItem()" />
+        <button class="btn btn-primary" style="white-space:nowrap;" onclick="addCheckItem()">추가</button>
+      </div>
+      <div id="check-list"></div>
+    </div>
+  </section>
+</main>
+
+<!-- MODAL: NEW / EDIT TRIP -->
+<div id="modal-new-trip" class="modal-backdrop">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="trip-modal-title">새 여행 만들기</h3>
+      <button onclick="closeModal('modal-new-trip')">✕</button>
+    </div>
+    <input type="hidden" id="nt-edit-id" />
+    <div class="form-group"><label>여행 제목</label><input id="nt-title" placeholder="예: 오사카 3박 4일 먹방" /></div>
+    <div class="form-row">
+      <div class="form-group"><label>시작일</label><input id="nt-start" type="date" /></div>
+      <div class="form-group"><label>종료일</label><input id="nt-end" type="date" /></div>
+    </div>
+    <div class="form-group"><label>동행자 (쉼표로 구분)</label><input id="nt-members" placeholder="환희, 민수, 지영" value="나, 동행1" /></div>
+    <div class="form-row">
+      <div class="form-group"><label>현지 통화</label>
+        <select id="nt-currency" onchange="fetchLiveRate(true)">
+          <option value="JPY">JPY (엔)</option>
+          <option value="USD">USD (달러)</option>
+          <option value="EUR">EUR (유로)</option>
+          <option value="THB">THB (바트)</option>
+          <option value="VND">VND (동)</option>
+          <option value="KRW">KRW (원)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label style="display:flex; justify-content:space-between; align-items:center;">
+          <span>환율 (1 현지통화 = 원)</span>
+          <button type="button" id="btn-fetch-rate" style="font-size:11px; color:var(--primary); font-weight:700;" onclick="fetchLiveRate(true)">🔄 실시간 반영</button>
+        </label>
+        <input id="nt-rate" type="number" step="0.01" value="9.2" />
+        <div id="nt-rate-hint" class="muted" style="font-size:11px; margin-top:4px;"></div>
+      </div>
+    </div>
+    <div class="form-group"><label>총 예산 (원)</label><input id="nt-budget" type="number" value="1500000" /></div>
+    <button id="btn-save-trip" class="btn btn-primary" style="width:100%; justify-content:center;" onclick="saveNewTrip()">여행 생성하기</button>
+  </div>
+</div>
+
+<!-- MODAL: ADMIN USER MANAGEMENT -->
+<div id="modal-admin" class="modal-backdrop">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>👑 회원 접속 승인 및 권한 관리</h3>
+      <button onclick="closeModal('modal-admin')">✕</button>
+    </div>
+    <div style="background:#f8fafc; border:1px solid var(--border); border-radius:12px; padding:12px; margin-bottom:14px;">
+      <div style="font-weight:700; font-size:13px; margin-bottom:8px;">🔗 자동 승인 초대 링크 (링크로 접속 시 즉시 승인)</div>
+      <div class="form-group" style="margin-bottom:8px;">
+        <label>✏️ 편집자 초대 링크 (일정·가계부 수정 가능)</label>
+        <div style="display:flex; gap:6px;">
+          <input id="admin-invite-editor" readonly style="font-size:12px;" />
+          <button class="btn btn-primary btn-sm" style="white-space:nowrap;" onclick="copyText('admin-invite-editor')">복사</button>
+        </div>
+      </div>
+      <div class="form-group" style="margin-bottom:0;">
+        <label>👀 뷰어 초대 링크 (일정 보기 전용)</label>
+        <div style="display:flex; gap:6px;">
+          <input id="admin-invite-viewer" readonly style="font-size:12px;" />
+          <button class="btn btn-outline btn-sm" style="white-space:nowrap;" onclick="copyText('admin-invite-viewer')">복사</button>
+        </div>
+      </div>
+    </div>
+    <p class="muted" style="margin-bottom:10px;">구글 로그인을 시도한 사용자 목록입니다.</p>
+    <div id="admin-user-list"></div>
+  </div>
+</div>
+
+<!-- MODAL: PLACE -->
+<div id="modal-place" class="modal-backdrop">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="place-modal-title">장소 등록</h3>
+      <button onclick="closeModal('modal-place')">✕</button>
+    </div>
+    <input type="hidden" id="p-id" />
+    <input type="hidden" id="p-place-id" />
+    <input type="hidden" id="p-address" />
+    <div class="form-group">
+      <label>장소 검색 (장소명 검색 또는 구글 지도 URL/좌표 붙여넣기)</label>
+      <div style="display:flex; gap:6px;">
+        <input id="p-search" placeholder="예: 가마쿠라 우동, 嬉野温泉, 좌표(33.24, 130.29)" onkeydown="if(event.key==='Enter') searchPlaceGeo()" oninput="tryParseGoogleUrl(this.value)" />
+        <button class="btn btn-primary" style="white-space:nowrap;" onclick="searchPlaceGeo()">검색</button>
+        <button class="btn btn-outline" style="white-space:nowrap;" title="구글 지도에서 직접 검색하기" onclick="openGoogleMapsSearch()">🗺️ 구글맵</button>
+      </div>
+      <div class="muted" style="font-size:11px; margin-top:4px;">💡 검색에 안 나오는 현지 맛집은 <b>구글맵</b> 버튼으로 찾은 뒤, 브라우저 주소(URL)나 위도,경도를 복사해 위 칸에 붙여넣으면 자동 입력됩니다.</div>
+      <div id="p-search-results" style="margin-top:6px;"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>장소명 *</label><input id="p-name" placeholder="장소 이름" /></div>
+      <div class="form-group"><label>시간</label><input id="p-time" type="time" value="10:00" /></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>일자</label><select id="p-day"></select></div>
+      <div class="form-group"><label>카테고리</label>
+        <select id="p-cat">
+          <option value="관광">🏛️ 관광</option>
+          <option value="맛집">🍜 맛집</option>
+          <option value="카페">☕ 카페</option>
+          <option value="숙소">🏨 숙소</option>
+          <option value="쇼핑">🛍️ 쇼핑</option>
+          <option value="이동">🚆 이동</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group"><label>메모</label><textarea id="p-memo" rows="2" placeholder="예약 시간, 꿀팁 등"></textarea></div>
+    <div class="form-group">
+      <label>사진 / 이미지 첨부 (최대 4장, 자동 압축 저장)</label>
+      <input id="p-photos-input" type="file" accept="image/*" multiple onchange="handlePlacePhotosSelect(event)" />
+      <div id="p-photos-preview" class="photo-preview-grid"></div>
+    </div>
+    <div class="form-group">
+      <label>지도에서 위치 직접 찍기 (클릭하면 좌표 자동 입력)</label>
+      <div class="form-row" style="margin-bottom:4px;">
+        <input id="p-lat" placeholder="위도 (Lat)" />
+        <input id="p-lng" placeholder="경도 (Lng)" />
+      </div>
+      <div id="picker-map"></div>
+    </div>
+    <button id="btn-save-place" class="btn btn-primary" style="width:100%; justify-content:center;" onclick="savePlace()">저장하기</button>
+  </div>
+</div>
+
+<!-- MODAL: EXPENSE -->
+<div id="modal-expense" class="modal-backdrop">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>지출 기록</h3>
+      <button onclick="closeModal('modal-expense')">✕</button>
+    </div>
+    <div class="form-group"><label>내용 *</label><input id="e-title" placeholder="예: 이치란 라멘 저녁" /></div>
+    <div class="form-row">
+      <div class="form-group"><label>금액 *</label><input id="e-amount" type="number" step="0.01" placeholder="3200" /></div>
+      <div class="form-group"><label>통화</label><select id="e-currency"></select></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>결제한 사람</label><select id="e-payer"></select></div>
+      <div class="form-group"><label>카테고리</label>
+        <select id="e-cat">
+          <option value="식비">🍜 식비</option>
+          <option value="교통">🚆 교통</option>
+          <option value="숙박">🏨 숙박</option>
+          <option value="관광">🎫 관광</option>
+          <option value="쇼핑">🛍️ 쇼핑</option>
+          <option value="기타">🧾 기타</option>
+        </select>
+      </div>
+    </div>
+    <button id="btn-save-expense" class="btn btn-primary" style="width:100%; justify-content:center;" onclick="saveExpense()">지출 저장</button>
+  </div>
+</div>
+
+<!-- MODAL: SHARE -->
+<div id="modal-share" class="modal-backdrop">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>동행자 초대 & 권한별 링크 공유</h3>
+      <button onclick="closeModal('modal-share')">✕</button>
+    </div>
+    <p class="muted" style="margin-bottom:12px;">아래 링크를 카톡으로 보내면 구글 로그인 후 <b>자동 승인</b>되어 바로 이 여행으로 입장합니다.</p>
+    <div class="form-group">
+      <label>✏️ 편집 권한 링크 (일정·가계부 함께 수정)</label>
+      <div style="display:flex; gap:6px;">
+        <input id="share-url-editor" readonly style="font-size:12px;" />
+        <button class="btn btn-primary" style="white-space:nowrap;" onclick="copyText('share-url-editor')">복사</button>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>👀 일반 뷰어 링크 (읽기 전용 · 수정 불가)</label>
+      <div style="display:flex; gap:6px;">
+        <input id="share-url-viewer" readonly style="font-size:12px;" />
+        <button class="btn btn-outline" style="white-space:nowrap;" onclick="copyText('share-url-viewer')">복사</button>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>6자리 초대 코드 (이미 승인된 회원용)</label>
+      <div style="display:flex; gap:6px;">
+        <input id="share-code" readonly style="font-family:monospace; font-weight:800; font-size:16px;" />
+        <button class="btn btn-outline" style="white-space:nowrap;" onclick="copyText('share-code')">복사</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: IMPORT / EXPORT -->
+<div id="modal-import" class="modal-backdrop">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>데이터 이관 & 백업</h3>
+      <button onclick="closeModal('modal-import')">✕</button>
+    </div>
+    <div class="form-group">
+      <label>1. 트리플 가계부 엑셀(.xlsx / .csv) 불러오기</label>
+      <input type="file" accept=".xlsx,.xls,.csv" onchange="importExcelBudget(event)" />
+    </div>
+    <hr style="border:none; border-top:1px solid var(--border); margin:14px 0;" />
+    <div class="form-group">
+      <label>2. NOL(트리플) 일정 텍스트 붙여넣기</label>
+      <textarea id="nol-text" rows="4" placeholder="Day 1&#10;10:00 시부야 스카이&#10;12:30 이치란 라멘&#10;Day 2&#10;09:30 센소지"></textarea>
+      <button class="btn btn-outline btn-sm" style="margin-top:6px;" onclick="importNolText()">텍스트 일정 일괄 등록</button>
+    </div>
+    <hr style="border:none; border-top:1px solid var(--border); margin:14px 0;" />
+    <div style="display:flex; gap:8px;">
+      <button class="btn btn-primary btn-sm" onclick="exportCurrentTripJson()">💾 현재 여행 JSON 백업</button>
+      <label class="btn btn-outline btn-sm" style="cursor:pointer;">
+        📂 JSON 복원
+        <input type="file" accept=".json" class="hidden" onchange="importTripJson(event)" />
+      </label>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: SCHEDULE MEMO -->
+<div id="modal-memo" class="modal-backdrop">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="memo-modal-title">📝 일정 메모 추가</h3>
+      <button onclick="closeModal('modal-memo')">✕</button>
+    </div>
+    <input type="hidden" id="m-id" />
+    <div class="form-row">
+      <div class="form-group"><label>일자</label><select id="m-day"></select></div>
+      <div class="form-group"><label>시간 (선택)</label><input id="m-time" type="time" /></div>
+    </div>
+    <div class="form-group"><label>제목 (선택)</label><input id="m-title" placeholder="예: 공항 리무진 탑승 팁, 수하물 규정" /></div>
+    <div class="form-group"><label>메모 내용 *</label><textarea id="m-memo" rows="4" placeholder="일정 사이에 참고할 메모를 입력하세요"></textarea></div>
+    <div class="form-group">
+      <label>사진 / 이미지 첨부 (최대 4장, 자동 압축 저장)</label>
+      <input id="m-photos-input" type="file" accept="image/*" multiple onchange="handleMemoPhotosSelect(event)" />
+      <div id="m-photos-preview" class="photo-preview-grid"></div>
+    </div>
+    <button id="btn-save-memo" class="btn btn-primary" style="width:100%; justify-content:center;" onclick="saveMemo()">메모 저장</button>
+  </div>
+</div>
+
+<!-- MODAL: BOOKING -->
+<div id="modal-booking" class="modal-backdrop">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="booking-modal-title">🎫 예약 추가</h3>
+      <button onclick="closeModal('modal-booking')">✕</button>
+    </div>
+    <input type="hidden" id="bk-id" />
+    <div class="form-group"><label>예약 항목 *</label><input id="bk-title" placeholder="예: 인천 → 사가 항공권, 우레시노 료칸" /></div>
+    <div class="form-group"><label>예약 번호 / 바우처 코드</label><input id="bk-code" placeholder="예: TW285 / 예약번호 A6H6C7" /></div>
+    <div class="form-group"><label>메모 (체크인 시간, 주의사항 등)</label><textarea id="bk-memo" rows="3" placeholder="체크인 15:00, 여권 지참 등"></textarea></div>
+    <div class="form-group">
+      <label>바우처 / 예약 캡처 이미지 첨부 (최대 4장, 자동 압축 저장)</label>
+      <input id="bk-photos-input" type="file" accept="image/*" multiple onchange="handleBookingPhotosSelect(event)" />
+      <div id="bk-photos-preview" class="photo-preview-grid"></div>
+    </div>
+    <button id="btn-save-booking" class="btn btn-primary" style="width:100%; justify-content:center;" onclick="saveBooking()">예약 저장</button>
+  </div>
+</div>
+
+<!-- PHOTO LIGHTBOX -->
+<div id="modal-lightbox" class="lightbox-backdrop" onclick="closePhotoLightbox()">
+  <button class="lightbox-close" onclick="closePhotoLightbox()">✕</button>
+  <img id="lightbox-img" class="lightbox-img" src="" alt="확대 이미지" onclick="event.stopPropagation()" />
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+  const ADMIN_EMAIL = "leesearch77@gmail.com";
+  // 👇 Google Cloud 콘솔에서 발급받은 API 키를 따옴표 안에 붙여넣으세요. (비워두면 무료 OSM 검색으로 동작)
+  const GOOGLE_MAPS_API_KEY = "AIzaSyAVbZH-jQTuO392waOEFZFmGLvL6SW1ojU";
+  const STORAGE_KEY = "hwanhee_tour_trips_v1";
+  const DIRTY_KEY = "hwanhee_tour_dirty_v1";
+  const SYNCED_KEY = "hwanhee_tour_synced_v1";
+
+  // Capture invite role from URL immediately so it survives Google login
+  (function captureInviteParams() {
+    const params = new URLSearchParams(location.search);
+    const inv = (params.get("invite") || "").toLowerCase();
+    if (inv === "editor" || inv === "viewer") {
+      sessionStorage.setItem("hwanhee_invite_role", inv);
+    }
+    const tripParam = params.get("trip");
+    if (tripParam) {
+      sessionStorage.setItem("hwanhee_invite_trip", tripParam.toUpperCase());
+    }
+  })();
+
+  let trips = [];
+  try { trips = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"); } catch { trips = []; }
+  if (!Array.isArray(trips)) trips = [];
+
+  let dirtyTripIds = new Set();
+  try { dirtyTripIds = new Set(JSON.parse(localStorage.getItem(DIRTY_KEY) || "[]")); } catch {}
+
+  let syncedTripIds = new Set();
+  try { syncedTripIds = new Set(JSON.parse(localStorage.getItem(SYNCED_KEY) || "[]")); } catch {}
+
+  const recentlyDeletedIds = new Set();
+  window.currentTripId = null;
+  window.isUserApproved = false;
+  window.userRole = "viewer"; // admin | editor | viewer
+  let currentDay = 1;
+  let mainMap = null, pickerMap = null, pickerMarker = null;
+  let mapMarkers = [], mapLine = null;
+  let tileIdx = 0;
+  let currentTileLayer = null;
+  let pendingSaves = 0;
+  let isSyncingAll = false;
+  let lastCloudError = "";
+
+  const TILES = [
+    { name: "구글", url: "https://mt1.google.com/vt/lyrs=m&hl=ko&x={x}&y={y}&z={z}" },
+    { name: "위성", url: "https://mt1.google.com/vt/lyrs=y&hl=ko&x={x}&y={y}&z={z}" },
+    { name: "OSM", url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png" }
+  ];
+  const DAY_COLORS = ["#4f46e5", "#7c3aed", "#ec4899", "#f59e0b", "#0ea5e9", "#10b981"];
+
+  function canEdit() {
+    return window.userRole === "admin" || window.userRole === "editor";
+  }
+
+  function applyRoleUI(role) {
+    window.userRole = role || "viewer";
+    const isViewer = !canEdit();
+    document.body.classList.toggle("viewer-mode", isViewer);
+    document.getElementById("role-badge").classList.toggle("hidden", !isViewer);
+  }
+
+  const CURRENCY_LABELS = {
+    JPY: "JPY (엔)",
+    KRW: "KRW (원)",
+    USD: "USD (달러)",
+    EUR: "EUR (유로)",
+    THB: "THB (바트)",
+    VND: "VND (동)"
+  };
+  let liveRatesCache = { KRW: 1 };
+  let liveRatesFetchedAt = 0;
+
+  function normalizeTrip(trip) {
+    if (!trip) return trip;
+    trip.places = Array.isArray(trip.places) ? trip.places : [];
+    trip.places.forEach(p => { if (!Array.isArray(p.photos)) p.photos = []; });
+    trip.expenses = Array.isArray(trip.expenses) ? trip.expenses : [];
+    trip.bookings = Array.isArray(trip.bookings) ? trip.bookings : [];
+    trip.bookings.forEach(b => { if (!Array.isArray(b.photos)) b.photos = []; });
+    trip.checklist = Array.isArray(trip.checklist) ? trip.checklist : [];
+    trip.members = Array.isArray(trip.members) ? trip.members : [];
+    trip.updatedAt = typeof trip.updatedAt === "number" ? trip.updatedAt : 0;
+    return trip;
+  }
+  trips = trips.map(normalizeTrip);
+
+  function saveMetaSets() {
+    try {
+      localStorage.setItem(DIRTY_KEY, JSON.stringify(Array.from(dirtyTripIds)));
+      localStorage.setItem(SYNCED_KEY, JSON.stringify(Array.from(syncedTripIds)));
+    } catch {}
+  }
+
+  function markDirty(tripId) {
+    dirtyTripIds.add(tripId);
+    saveMetaSets();
+  }
+
+  function markClean(tripId) {
+    dirtyTripIds.delete(tripId);
+    syncedTripIds.add(tripId);
+    saveMetaSets();
+  }
+
+  function setSyncBadge(state, text) {
+    const badge = document.getElementById("sync-badge");
+    if (!badge) return;
+    badge.textContent = text;
+    if (state === "cloud") badge.className = "badge badge-cloud";
+    else if (state === "saving") badge.className = "badge badge-saving";
+    else if (state === "error") badge.className = "badge badge-error";
+    else if (state === "pending") badge.className = "badge badge-pending";
+    else badge.className = "badge badge-local";
+  }
+
+  window.addEventListener("beforeunload", (e) => {
+    if (pendingSaves > 0) {
+      e.preventDefault();
+      e.returnValue = "클라우드에 저장 중입니다. 잠시 후 나가주세요.";
+    }
+  });
+
+  function toast(msg, ms = 2600) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.style.display = "block";
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.style.display = "none", ms);
+  }
+
+  function genCode() {
+    return Math.random().toString(36).substring(2, 8).toUpperCase();
+  }
+
+  function saveLocal() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(trips));
+    } catch (e) {
+      console.warn("로컬 저장 실패:", e);
+    }
+  }
+
+  async function onSyncBadgeClick() {
+    if (!window.isUserApproved) return;
+    if (lastCloudError) {
+      toast("재동기화 시도 중... (이전 오류: " + lastCloudError + ")", 3500);
+    } else {
+      toast("클라우드 동기화 확인 중...");
+    }
+    if (window.syncAllWithCloud) await window.syncAllWithCloud();
+  }
+
+  window.upsertLocalTrip = async function(trip, pushCloud = true) {
+    normalizeTrip(trip);
+    if (pushCloud) {
+      if (!canEdit()) {
+        toast("👀 뷰어 권한은 수정할 수 없습니다.");
+        return false;
+      }
+      trip.updatedAt = Math.max(Date.now(), (trip.updatedAt || 0) + 1);
+      recentlyDeletedIds.delete(trip.id);
+      markDirty(trip.id);
+    } else {
+      if (recentlyDeletedIds.has(trip.id)) return true;
+      const localExisting = trips.find(t => t.id === trip.id);
+      if (localExisting && dirtyTripIds.has(trip.id) && (localExisting.updatedAt || 0) >= (trip.updatedAt || 0)) {
+        return true;
+      }
+      markClean(trip.id);
+    }
+
+    const idx = trips.findIndex(t => t.id === trip.id);
+    if (idx >= 0) trips[idx] = trip;
+    else trips.unshift(trip);
+    saveLocal();
+
+    if (pushCloud && window.saveTripToCloud) {
+      return await window.saveTripToCloud(trip);
+    }
+    return true;
+  };
+
+  function getCurrentTrip() {
+    return trips.find(t => t.id === window.currentTripId);
+  }
+
+  function getDaysCount(trip) {
+    const s = new Date(trip.startDate), e = new Date(trip.endDate);
+    const diff = Math.round((e - s) / 86400000) + 1;
+    return isNaN(diff) || diff < 1 ? 3 : Math.min(diff, 30);
+  }
+
+  function goHome() {
+    if (!window.isUserApproved) return;
+    window.currentTripId = null;
+    if (window.unsubscribeCurrentCloudTrip) window.unsubscribeCurrentCloudTrip();
+    history.replaceState(null, "", location.pathname);
+    document.getElementById("auth-gate").classList.add("hidden");
+    document.getElementById("home-view").classList.remove("hidden");
+    document.getElementById("trip-view").classList.add("hidden");
+    document.getElementById("trip-header-actions").classList.add("hidden");
+    renderHome();
+    if (window.syncAllWithCloud) window.syncAllWithCloud();
+  }
+
+  async function openTrip(id) {
+    if (!window.isUserApproved) return;
+    const cleanId = id.trim().toUpperCase();
+    let trip = trips.find(t => t.id === cleanId);
+    if (!trip) {
+      toast("클라우드에서 여행 정보를 불러오는 중...");
+      if (window.fetchCloudTrip) {
+        trip = await window.fetchCloudTrip(cleanId);
+        if (trip) await window.upsertLocalTrip(trip, false);
+      }
+    }
+    if (!trip) {
+      renderHome();
+      return toast("해당 초대 코드의 여행을 찾을 수 없습니다.");
+    }
+
+    window.currentTripId = cleanId;
+    currentDay = 1;
+    history.replaceState(null, "", "?trip=" + cleanId);
+    document.getElementById("auth-gate").classList.add("hidden");
+    document.getElementById("home-view").classList.add("hidden");
+    document.getElementById("trip-view").classList.remove("hidden");
+    document.getElementById("trip-header-actions").classList.remove("hidden");
+    if (window.subscribeCloudTrip) window.subscribeCloudTrip(cleanId);
+    switchTab("schedule");
+    renderTripDetail();
+  }
+
+  function renderHome() {
+    const el = document.getElementById("trip-list");
+    if (!trips.length) {
+      el.innerHTML = `<div class="card" style="grid-column:1/-1; text-align:center; padding:40px 20px;">
+        <p style="font-size:16px; font-weight:700; margin-bottom:6px;">아직 등록된 여행이 없습니다</p>
+        <p class="muted">새 여행을 만들거나 초대코드를 입력해 입장해 보세요!</p>
+      </div>`;
+      return;
+    }
+    el.innerHTML = trips.map(t => {
+      const unsynced = dirtyTripIds.has(t.id) ? `<span class="badge badge-error" style="margin-left:6px;">미저장</span>` : "";
+      return `
+      <div class="card trip-card" onclick="openTrip('${t.id}')">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <div><span class="trip-code">${t.id}</span>${unsynced}</div>
+          <div class="edit-only" style="display:flex; gap:4px;" onclick="event.stopPropagation()">
+            <button class="btn btn-outline btn-sm" onclick="openEditTripModal('${t.id}')">수정</button>
+            <button class="btn btn-sm" style="color:var(--danger);" onclick="deleteTrip('${t.id}')">삭제</button>
+          </div>
+        </div>
+        <h3 style="font-size:17px; font-weight:800; margin-bottom:4px;">${t.title}</h3>
+        <div class="muted">${t.startDate} ~ ${t.endDate}</div>
+        <div class="muted" style="margin-top:6px;">👥 ${(t.members || []).join(", ")} · 📍 ${(t.places || []).length}곳</div>
+      </div>
+    `;
+    }).join("");
+  }
+
+  async function deleteTrip(id) {
+    if (!canEdit()) return toast("뷰어 권한은 삭제할 수 없습니다.");
+    if (!confirm("이 여행을 목록과 클라우드에서 완전히 삭제할까요?")) return;
+    recentlyDeletedIds.add(id);
+    trips = trips.filter(t => t.id !== id);
+    dirtyTripIds.delete(id);
+    syncedTripIds.delete(id);
+    saveLocal();
+    saveMetaSets();
+    renderHome();
+    if (window.deleteTripFromCloud) {
+      const ok = await window.deleteTripFromCloud(id);
+      if (ok) toast("클라우드에서 삭제되었습니다.");
+    }
+  }
+
+  async function joinByCodePrompt() {
+    const code = prompt("공유받은 6자리 초대 코드를 입력하세요:");
+    if (!code) return;
+    await openTrip(code.trim().toUpperCase());
+  }
+
+  async function createSampleTrip() {
+    if (!canEdit()) return toast("뷰어 권한은 생성할 수 없습니다.");
+    const id = genCode();
+    const sample = {
+      id, title: "도쿄 2박 3일 먹방 투어", startDate: "2026-05-01", endDate: "2026-05-03",
+      members: ["환희", "민수", "지영"], currency: "JPY", rate: 9.2, budget: 1500000,
+      places: [
+        { id: "p1", day: 1, time: "11:00", name: "신주쿠 숙소 체크인", cat: "숙소", memo: "짐 먼저 맡기기", lat: 35.6938, lng: 139.7034 },
+        { id: "p2", day: 1, time: "12:30", name: "이치란 라멘 신주쿠", cat: "맛집", memo: "비밀소스 3배 추천", lat: 35.6915, lng: 139.7016 },
+        { id: "p3", day: 1, time: "16:30", name: "시부야 스카이", cat: "관광", memo: "일몰 30분 전 입장", lat: 35.6585, lng: 139.7022 },
+        { id: "p4", day: 2, time: "10:00", name: "센소지 아사쿠사", cat: "관광", memo: "나카미세 거리 간식", lat: 35.7148, lng: 139.7967 },
+        { id: "p5", day: 2, time: "14:00", name: "긴자 식스 쇼핑", cat: "쇼핑", memo: "면세 여권 필수", lat: 35.6696, lng: 139.7640 }
+      ],
+      expenses: [
+        { id: "e1", title: "이치란 라멘 3인", amount: 4200, currency: "JPY", payer: "환희", cat: "식비" },
+        { id: "e2", title: "시부야 스카이 티켓", amount: 7500, currency: "JPY", payer: "민수", cat: "관광" },
+        { id: "e3", title: "나리타 익스프레스 왕복", amount: 15000, currency: "JPY", payer: "지영", cat: "교통" }
+      ],
+      bookings: [
+        { id: "b1", title: "인천 → 나리타 항공권", code: "KE703 / 예약번호 8X9K2P", memo: "제2여객터미널 09:00 출발" }
+      ],
+      checklist: [
+        { id: "c1", text: "여권 & 항공권 바우처", done: true },
+        { id: "c2", text: "일본 eSIM 개통", done: false },
+        { id: "c3", text: "110V 돼지코 어댑터", done: false }
+      ]
+    };
+    toast("도쿄 샘플 여행 저장 중...");
+    const saved = await window.upsertLocalTrip(sample, true);
+    await openTrip(id);
+    if (saved) toast("☁️ 도쿄 샘플 여행이 클라우드에 저장되었습니다!");
+  }
+
+  function openNewTripModal() {
+    if (!canEdit()) return toast("뷰어 권한은 생성할 수 없습니다.");
+    const today = new Date().toISOString().slice(0, 10);
+    document.getElementById("trip-modal-title").textContent = "새 여행 만들기";
+    document.getElementById("btn-save-trip").textContent = "여행 생성하기";
+    document.getElementById("nt-edit-id").value = "";
+    document.getElementById("nt-title").value = "";
+    document.getElementById("nt-start").value = today;
+    document.getElementById("nt-end").value = today;
+    document.getElementById("nt-members").value = "나, 동행1";
+    document.getElementById("nt-currency").value = "JPY";
+    document.getElementById("nt-rate").value = "9.2";
+    document.getElementById("nt-budget").value = "1500000";
+    document.getElementById("nt-rate-hint").textContent = "";
+    document.getElementById("modal-new-trip").classList.add("open");
+    fetchLiveRate(true);
+  }
+
+  function openEditTripModal(tripId = null) {
+    if (!canEdit()) return toast("뷰어 권한은 수정할 수 없습니다.");
+    const id = tripId || window.currentTripId;
+    const trip = trips.find(t => t.id === id);
+    if (!trip) return;
+    document.getElementById("trip-modal-title").textContent = "여행 정보 수정";
+    document.getElementById("btn-save-trip").textContent = "수정 내용 저장";
+    document.getElementById("nt-edit-id").value = trip.id;
+    document.getElementById("nt-title").value = trip.title || "";
+    document.getElementById("nt-start").value = trip.startDate || "";
+    document.getElementById("nt-end").value = trip.endDate || "";
+    document.getElementById("nt-members").value = (trip.members || []).join(", ");
+    document.getElementById("nt-currency").value = trip.currency || "JPY";
+    document.getElementById("nt-rate").value = trip.rate || 1;
+    document.getElementById("nt-budget").value = trip.budget || 0;
+    document.getElementById("nt-rate-hint").textContent = "";
+    document.getElementById("modal-new-trip").classList.add("open");
+    fetchLiveRate(false);
+  }
+
+  async function getLiveRateToKrw(currency) {
+    if (!currency || currency === "KRW") return 1;
+    const now = Date.now();
+    if (liveRatesCache[currency] && now - liveRatesFetchedAt < 10 * 60 * 1000) {
+      return liveRatesCache[currency];
+    }
+    try {
+      const r = await fetch(`https://open.er-api.com/v6/latest/${encodeURIComponent(currency)}`);
+      if (r.ok) {
+        const d = await r.json();
+        if (d && d.rates && typeof d.rates.KRW === "number") {
+          liveRatesCache[currency] = d.rates.KRW;
+          liveRatesFetchedAt = now;
+          return d.rates.KRW;
+        }
+      }
+    } catch {}
+    try {
+      const c = currency.toLowerCase();
+      const r = await fetch(`https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/${c}.json`);
+      if (r.ok) {
+        const d = await r.json();
+        if (d && d[c] && typeof d[c].krw === "number") {
+          liveRatesCache[currency] = d[c].krw;
+          liveRatesFetchedAt = now;
+          return d[c].krw;
+        }
+      }
+    } catch {}
+    return null;
+  }
+
+  async function refreshBudgetLiveRates(trip, showToast = false) {
+    if (!trip) return;
+    const currencies = new Set(["JPY", "USD", "EUR", "THB", "VND", trip.currency || "JPY"]);
+    (trip.expenses || []).forEach(e => { if (e.currency) currencies.add(e.currency); });
+    const tasks = Array.from(currencies).filter(c => c !== "KRW").map(async (c) => {
+      const rate = await getLiveRateToKrw(c);
+      if (typeof rate === "number") liveRatesCache[c] = rate;
+    });
+    await Promise.allSettled(tasks);
+    if (typeof liveRatesCache[trip.currency] === "number") {
+      trip.rate = Number((liveRatesCache[trip.currency] < 1 ? liveRatesCache[trip.currency].toFixed(4) : liveRatesCache[trip.currency].toFixed(2)));
+    }
+    if (window.currentTripId === trip.id) renderBudget(trip);
+    if (showToast) toast("💱 실시간 환율이 반영되었습니다!");
+  }
+
+  async function fetchLiveRate(applyToInput = true) {
+    const cur = document.getElementById("nt-currency").value;
+    const hintEl = document.getElementById("nt-rate-hint");
+    const rateEl = document.getElementById("nt-rate");
+    const btn = document.getElementById("btn-fetch-rate");
+
+    if (cur === "KRW") {
+      if (applyToInput) rateEl.value = "1";
+      hintEl.textContent = "원화(KRW)는 1원 고정입니다.";
+      return;
+    }
+
+    hintEl.textContent = "실시간 환율 조회 중...";
+    if (btn) btn.disabled = true;
+    try {
+      const rate = await getLiveRateToKrw(cur);
+      if (rate !== null) {
+        const formatted = rate < 1 ? rate.toFixed(4) : rate.toFixed(2);
+        if (applyToInput) {
+          rateEl.value = formatted;
+          hintEl.textContent = `✅ 실시간 환율 적용됨 (1 ${cur} ≈ ${formatted}원)`;
+        } else {
+          hintEl.innerHTML = `💡 현재 실시간: 1 ${cur} ≈ <b>${formatted}원</b>`;
+        }
+      } else {
+        hintEl.textContent = "⚠️ 환율 조회 실패 (직접 입력해 주세요)";
+      }
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  async function saveNewTrip() {
+    if (!canEdit()) return toast("뷰어 권한은 저장할 수 없습니다.");
+    const title = document.getElementById("nt-title").value.trim();
+    if (!title) return toast("여행 제목을 입력하세요.");
+    const editId = document.getElementById("nt-edit-id").value.trim();
+    const btn = document.getElementById("btn-save-trip");
+    btn.disabled = true;
+    btn.textContent = "클라우드에 저장 중...";
+    try {
+      const members = document.getElementById("nt-members").value.split(",").map(s => s.trim()).filter(Boolean);
+      if (editId) {
+        const trip = trips.find(t => t.id === editId);
+        if (!trip) return;
+        trip.title = title;
+        trip.startDate = document.getElementById("nt-start").value;
+        trip.endDate = document.getElementById("nt-end").value;
+        trip.members = members.length ? members : ["나"];
+        trip.currency = document.getElementById("nt-currency").value;
+        trip.rate = parseFloat(document.getElementById("nt-rate").value) || 1;
+        trip.budget = parseInt(document.getElementById("nt-budget").value, 10) || 0;
+        const saved = await window.upsertLocalTrip(trip, true);
+        closeModal("modal-new-trip");
+        if (window.currentTripId === editId) renderTripDetail();
+        else renderHome();
+        if (saved) toast("☁️ 여행 정보가 수정되었습니다!");
+      } else {
+        const id = genCode();
+        const trip = {
+          id, title,
+          startDate: document.getElementById("nt-start").value,
+          endDate: document.getElementById("nt-end").value,
+          members: members.length ? members : ["나"],
+          currency: document.getElementById("nt-currency").value,
+          rate: parseFloat(document.getElementById("nt-rate").value) || 1,
+          budget: parseInt(document.getElementById("nt-budget").value, 10) || 1000000,
+          places: [], expenses: [], bookings: [], checklist: []
+        };
+        const saved = await window.upsertLocalTrip(trip, true);
+        closeModal("modal-new-trip");
+        await openTrip(id);
+        if (saved) toast("☁️ 새 여행이 클라우드에 저장되었습니다!");
+      }
+    } finally {
+      btn.disabled = false;
+      btn.textContent = editId ? "수정 내용 저장" : "여행 생성하기";
+    }
+  }
+
+  function closeModal(id) {
+    document.getElementById(id).classList.remove("open");
+  }
+
+  function openAdminModal() {
+    const base = location.origin + location.pathname;
+    document.getElementById("admin-invite-editor").value = `${base}?invite=editor`;
+    document.getElementById("admin-invite-viewer").value = `${base}?invite=viewer`;
+    document.getElementById("modal-admin").classList.add("open");
+  }
+
+  function switchTab(tab) {
+    document.querySelectorAll(".tab").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+    ["schedule", "budget", "bookings", "checklist"].forEach(t => {
+      document.getElementById("tab-" + t).classList.toggle("hidden", t !== tab);
+    });
+    if (tab === "schedule") setTimeout(() => { initMainMap(); renderMap(); }, 80);
+  }
+
+  window.renderTripDetail = function() {
+    const trip = getCurrentTrip();
+    if (!trip) return;
+    normalizeTrip(trip);
+    document.getElementById("v-title").textContent = trip.title;
+    document.getElementById("v-code").textContent = trip.id;
+    document.getElementById("v-meta").textContent = `${trip.startDate} ~ ${trip.endDate} · 👥 ${(trip.members || []).join(", ")}`;
+    renderSchedule(trip);
+    renderBudget(trip);
+    refreshBudgetLiveRates(trip, false);
+    renderBookings(trip);
+    renderChecklist(trip);
+  };
+
+  function calcDistKm(lat1, lon1, lat2, lon2) {
+    const R = 6371, dLat = (lat2 - lat1) * Math.PI / 180, dLon = (lon2 - lon1) * Math.PI / 180;
+    const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)**2;
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+
+  function formatDayDate(startDate, dayNum) {
+    if (!startDate || dayNum < 1) return "";
+    const base = new Date(startDate + "T00:00:00");
+    if (isNaN(base.getTime())) return "";
+    base.setDate(base.getDate() + (dayNum - 1));
+    const weekdays = ["일", "월", "화", "수", "목", "금", "토"];
+    const mm = String(base.getMonth() + 1).padStart(2, "0");
+    const dd = String(base.getDate()).padStart(2, "0");
+    return `${mm}.${dd}/${weekdays[base.getDay()]}`;
+  }
+
+  function renderSchedule(trip) {
+    const days = getDaysCount(trip);
+    const pills = [`<button class="day-pill ${currentDay===0?'active':''}" onclick="selectDay(0)">전체</button>`];
+    for (let d = 1; d <= days; d++) {
+      pills.push(`<button class="day-pill ${currentDay===d?'active':''}" onclick="selectDay(${d})">Day ${d}</button>`);
+    }
+    document.getElementById("day-pills").innerHTML = pills.join("");
+    document.getElementById("day-heading").textContent = currentDay === 0 ? "전체 일정" : `Day ${currentDay}`;
+    document.getElementById("day-date-sub").textContent = currentDay === 0 ? `${trip.startDate || ""} ~ ${trip.endDate || ""}` : formatDayDate(trip.startDate, currentDay);
+
+    const list = (trip.places || []).filter(p => currentDay === 0 || p.day === currentDay);
+    const el = document.getElementById("place-list");
+    if (!list.length) {
+      el.innerHTML = `<div class="card muted" style="text-align:center; padding:28px;">등록된 장소가 없습니다.</div>`;
+    } else {
+      let placeNumCounter = 0;
+      el.innerHTML = list.map((p, idx) => {
+        const color = DAY_COLORS[(p.day - 1) % DAY_COLORS.length];
+        const isMemo = !!p.isMemo;
+        if (!isMemo) placeNumCounter++;
+
+        // Find next actual place with coordinates for distance badge + Google Maps directions link
+        const nextPlace = !isMemo ? list.slice(idx + 1).find(x => !x.isMemo && x.lat && x.lng) : null;
+        let connectorHtml = `<div class="timeline-connector"></div>`;
+        if (!isMemo && nextPlace && p.lat && p.lng) {
+          const km = calcDistKm(p.lat, p.lng, nextPlace.lat, nextPlace.lng);
+          const distLabel = km < 1 ? `${Math.round(km * 1000)}m` : `${km.toFixed(1)}km`;
+          const dirUrl = `https://www.google.com/maps/dir/?api=1&origin=${p.lat},${p.lng}&destination=${nextPlace.lat},${nextPlace.lng}`;
+          connectorHtml = `<div class="timeline-connector"><a class="dist-pill" href="${dirUrl}" target="_blank" title="구글 길찾기" onclick="event.stopPropagation()">${distLabel} ↗</a></div>`;
+        }
+
+        const photosHtml = Array.isArray(p.photos) && p.photos.length
+          ? `<div class="place-photos" onclick="event.stopPropagation()">${p.photos.map(src => `<img class="place-photo-thumb" src="${src}" alt="${p.name || '메모 사진'}" onclick="openPhotoLightbox('${src.replace(/'/g, "\'")}')" />`).join("")}</div>`
+          : "";
+
+        if (isMemo) {
+          return `
+            <div class="timeline-row">
+              <div class="timeline-rail">
+                <span class="memo-num">📝</span>
+                ${p.time ? `<span class="place-time">${p.time}</span>` : ""}
+                ${idx < list.length - 1 ? `<div class="timeline-connector"></div>` : ""}
+              </div>
+              <div class="place-item memo-card">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+                  <div style="min-width:0; flex:1;">
+                    <div class="place-title" style="font-size:14px; color:#92400e;">${p.name || "메모"}</div>
+                    ${currentDay===0 ? `<div class="place-cat">Day ${p.day} · 메모</div>` : ""}
+                    ${p.memo ? `<div class="place-memo" style="color:#451a03;">${p.memo}</div>` : ""}
+                    ${photosHtml}
+                  </div>
+                  <div class="place-actions-compact no-print edit-only" onclick="event.stopPropagation()">
+                    <button class="icon-btn" title="위로" onclick="movePlace('${p.id}', -1)">▲</button>
+                    <button class="icon-btn" title="아래로" onclick="movePlace('${p.id}', 1)">▼</button>
+                    <button class="icon-btn" title="수정" onclick="openMemoModal('${p.id}')">✎</button>
+                    <button class="icon-btn danger" title="삭제" onclick="deletePlace('${p.id}')">✕</button>
+                  </div>
+                </div>
+              </div>
+            </div>`;
+        }
+
+        const searchLabel = [p.name, p.address].filter(Boolean).join(" ");
+        let gmapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(searchLabel)}`;
+        if (p.placeId) {
+          gmapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(searchLabel)}&query_place_id=${encodeURIComponent(p.placeId)}`;
+        }
+
+        return `
+          <div class="timeline-row">
+            <div class="timeline-rail">
+              <span class="place-num" style="background:${color};">${placeNumCounter}</span>
+              ${p.time ? `<span class="place-time">${p.time}</span>` : ""}
+              ${idx < list.length - 1 ? connectorHtml : ""}
+            </div>
+            <div class="place-item" onclick="focusPlace(${p.lat || 0}, ${p.lng || 0})">
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+                <div style="min-width:0;">
+                  <div class="place-title">${p.name}</div>
+                  <div class="place-cat">${currentDay===0 ? `Day ${p.day} · ` : ""}${p.cat || ""}${p.address ? " · " + p.address : ""}</div>
+                  ${p.memo ? `<div class="place-memo">${p.memo}</div>` : ""}
+                  ${photosHtml}
+                  <div style="margin-top:7px; display:flex; align-items:center;" class="no-print">
+                    <a href="${gmapUrl}" target="_blank" onclick="event.stopPropagation()" style="font-size:12px; color:var(--primary); font-weight:700; text-decoration:none;">⭐ 구글 평점 · 리뷰 보기 ↗</a>
+                  </div>
+                </div>
+                <div class="place-actions-compact no-print edit-only" onclick="event.stopPropagation()">
+                  <button class="icon-btn" title="위로" onclick="movePlace('${p.id}', -1)">▲</button>
+                  <button class="icon-btn" title="아래로" onclick="movePlace('${p.id}', 1)">▼</button>
+                  <button class="icon-btn" title="수정" onclick="openPlaceModal('${p.id}')">✎</button>
+                  <button class="icon-btn danger" title="삭제" onclick="deletePlace('${p.id}')">✕</button>
+                </div>
+              </div>
+            </div>
+          </div>`;
+      }).join("");
+    }
+    initMainMap();
+    renderMap();
+  }
+
+  function selectDay(d) {
+    currentDay = d;
+    renderTripDetail();
+  }
+
+  let mobileMapSizeStep = 1; // 0: small(150px), 1: normal(280px), 2: large(58vh)
+  function applyMobileMapHeight(px) {
+    const panel = document.getElementById("map-panel");
+    if (!panel || window.innerWidth > 900) return;
+    const minH = 120;
+    const maxH = Math.max(360, Math.round(window.innerHeight * 0.65));
+    const clamped = Math.max(minH, Math.min(maxH, Math.round(px)));
+    panel.style.height = clamped + "px";
+    if (mainMap) {
+      setTimeout(() => mainMap && mainMap.invalidateSize(), 60);
+      setTimeout(() => mainMap && mainMap.invalidateSize(), 260);
+    }
+  }
+
+  function cycleMobileMapSize() {
+    if (window.innerWidth > 900) return;
+    mobileMapSizeStep = (mobileMapSizeStep + 1) % 3;
+    const heights = [150, 280, Math.round(window.innerHeight * 0.56)];
+    applyMobileMapHeight(heights[mobileMapSizeStep]);
+  }
+
+  let sheetDragInitialized = false;
+  function initSheetDrag() {
+    if (sheetDragInitialized) return;
+    const handle = document.getElementById("sheet-handle");
+    const panel = document.getElementById("map-panel");
+    if (!handle || !panel) return;
+    sheetDragInitialized = true;
+
+    let startY = 0, startH = 280, moved = false, dragging = false;
+
+    const onStart = (clientY) => {
+      if (window.innerWidth > 900) return;
+      dragging = true;
+      moved = false;
+      startY = clientY;
+      startH = panel.getBoundingClientRect().height || 280;
+      panel.classList.add("dragging");
+    };
+    const onMove = (clientY) => {
+      if (!dragging) return;
+      const dy = clientY - startY;
+      if (Math.abs(dy) > 4) moved = true;
+      applyMobileMapHeight(startH + dy);
+    };
+    const onEnd = () => {
+      if (!dragging) return;
+      dragging = false;
+      panel.classList.remove("dragging");
+      if (!moved) cycleMobileMapSize();
+      else if (mainMap) setTimeout(() => mainMap && mainMap.invalidateSize(), 80);
+    };
+
+    handle.addEventListener("touchstart", (e) => {
+      if (e.touches && e.touches[0]) onStart(e.touches[0].clientY);
+    }, { passive: true });
+    window.addEventListener("touchmove", (e) => {
+      if (dragging && e.touches && e.touches[0]) {
+        e.preventDefault();
+        onMove(e.touches[0].clientY);
+      }
+    }, { passive: false });
+    window.addEventListener("touchend", onEnd);
+
+    handle.addEventListener("mousedown", (e) => onStart(e.clientY));
+    window.addEventListener("mousemove", (e) => { if (dragging) onMove(e.clientY); });
+    window.addEventListener("mouseup", onEnd);
+  }
+
+  function initMainMap() {
+    initSheetDrag();
+    if (mainMap) {
+      mainMap.invalidateSize();
+      setTimeout(() => mainMap && mainMap.invalidateSize(), 200);
+      return;
+    }
+    const mapEl = document.getElementById("trip-map");
+    if (!mapEl) return;
+    mainMap = L.map("trip-map").setView([35.6895, 139.6917], 12);
+    applyTileLayer();
+    new ResizeObserver(() => mainMap && mainMap.invalidateSize()).observe(mapEl);
+    setTimeout(() => mainMap && mainMap.invalidateSize(), 150);
+    setTimeout(() => mainMap && mainMap.invalidateSize(), 450);
+  }
+
+  function applyTileLayer() {
+    if (!mainMap) return;
+    if (currentTileLayer) mainMap.removeLayer(currentTileLayer);
+    currentTileLayer = L.tileLayer(TILES[tileIdx].url, { maxZoom: 19 }).addTo(mainMap);
+    document.getElementById("tile-btn").textContent = "지도: " + TILES[tileIdx].name;
+  }
+
+  function cycleTileLayer() {
+    tileIdx = (tileIdx + 1) % TILES.length;
+    applyTileLayer();
+  }
+
+  function renderMap() {
+    if (!mainMap) return;
+    mapMarkers.forEach(m => mainMap.removeLayer(m));
+    mapMarkers = [];
+    if (mapLine) { mainMap.removeLayer(mapLine); mapLine = null; }
+
+    const trip = getCurrentTrip();
+    if (!trip) return;
+    const list = (trip.places || []).filter(p => (currentDay === 0 || p.day === currentDay) && p.lat && p.lng);
+    const coords = [];
+
+    list.forEach((p, i) => {
+      const color = DAY_COLORS[(p.day - 1) % DAY_COLORS.length];
+      const icon = L.divIcon({
+        className: "",
+        html: `<div style="width:26px;height:26px;border-radius:50%;background:${color};color:#fff;font-weight:800;font-size:12px;display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.3);">${i+1}</div>`,
+        iconSize: [26, 26], iconAnchor: [13, 13]
+      });
+      const m = L.marker([p.lat, p.lng], { icon }).addTo(mainMap).bindPopup(`<b>${i+1}. ${p.name}</b><br>${p.time || ""} ${p.memo || ""}`);
+      mapMarkers.push(m);
+      coords.push([p.lat, p.lng]);
+    });
+
+    if (coords.length > 1) {
+      mapLine = L.polyline(coords, { color: "#2563eb", weight: 3, dashArray: "6, 8", opacity: 0.85 }).addTo(mainMap);
+    }
+    if (coords.length) mainMap.fitBounds(L.latLngBounds(coords), { padding: [36, 36], maxZoom: 15 });
+  }
+
+  function focusPlace(lat, lng) {
+    if (mainMap && lat && lng) mainMap.flyTo([lat, lng], 15, { duration: 0.6 });
+  }
+
+  function openPlaceModal(editId = null) {
+    if (!canEdit()) return toast("뷰어 권한은 수정할 수 없습니다.");
+    const trip = getCurrentTrip();
+    if (!trip) return;
+    const days = getDaysCount(trip);
+    document.getElementById("p-day").innerHTML = Array.from({ length: days }, (_, i) => `<option value="${i+1}">Day ${i+1}</option>`).join("");
+    document.getElementById("p-search").value = "";
+    document.getElementById("p-search-results").innerHTML = "";
+
+    const p = editId ? trip.places.find(x => x.id === editId) : null;
+    document.getElementById("place-modal-title").textContent = p ? "장소 수정" : "장소 등록";
+    document.getElementById("p-id").value = p ? p.id : "";
+    document.getElementById("p-place-id").value = p && p.placeId ? p.placeId : "";
+    document.getElementById("p-address").value = p && p.address ? p.address : "";
+    document.getElementById("p-name").value = p ? p.name : "";
+    document.getElementById("p-time").value = p ? (p.time || "10:00") : "10:00";
+    document.getElementById("p-day").value = p ? p.day : (currentDay || 1);
+    document.getElementById("p-cat").value = p ? (p.cat || "관광") : "관광";
+    document.getElementById("p-memo").value = p ? (p.memo || "") : "";
+    document.getElementById("p-lat").value = p && p.lat ? p.lat : "";
+    document.getElementById("p-lng").value = p && p.lng ? p.lng : "";
+    draftPlacePhotos = p && Array.isArray(p.photos) ? [...p.photos] : [];
+    document.getElementById("p-photos-input").value = "";
+    renderPlacePhotoPreview();
+
+    document.getElementById("modal-place").classList.add("open");
+    setTimeout(() => {
+      if (!pickerMap) {
+        pickerMap = L.map("picker-map").setView([35.6895, 139.6917], 11);
+        L.tileLayer(TILES[0].url, { maxZoom: 19 }).addTo(pickerMap);
+        pickerMap.on("click", (e) => {
+          document.getElementById("p-place-id").value = "";
+          setPickerPin(e.latlng.lat, e.latlng.lng);
+        });
+      }
+      pickerMap.invalidateSize();
+      if (p && p.lat && p.lng) {
+        setPickerPin(p.lat, p.lng);
+        pickerMap.setView([p.lat, p.lng], 14);
+      } else {
+        const withCoord = (trip.places || []).find(x => x.lat && x.lng);
+        if (withCoord) pickerMap.setView([withCoord.lat, withCoord.lng], 12);
+      }
+    }, 120);
+  }
+
+  function setPickerPin(lat, lng) {
+    document.getElementById("p-lat").value = Number(lat).toFixed(5);
+    document.getElementById("p-lng").value = Number(lng).toFixed(5);
+    if (pickerMarker) pickerMap.removeLayer(pickerMarker);
+    pickerMarker = L.marker([lat, lng]).addTo(pickerMap);
+  }
+
+  function openGoogleMapsSearch() {
+    const q = document.getElementById("p-search").value.trim() || document.getElementById("p-name").value.trim();
+    const url = q
+      ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`
+      : `https://www.google.com/maps`;
+    window.open(url, "_blank");
+  }
+
+  function tryParseGoogleUrl(val) {
+    const s = (val || "").trim();
+    if (!s) return false;
+
+    // 1. Direct lat, lng paste (e.g. "33.24944, 130.29979")
+    const coordMatch = s.match(/^(-?\d{1,2}\.\d{3,})\s*,\s*(-?\d{1,3}\.\d{3,})$/);
+    if (coordMatch) {
+      const lat = parseFloat(coordMatch[1]), lng = parseFloat(coordMatch[2]);
+      setPickerPin(lat, lng);
+      if (pickerMap) pickerMap.setView([lat, lng], 16);
+      toast("📍 좌표가 자동 입력되었습니다!");
+      return true;
+    }
+
+    // 2. Google Maps URL with @lat,lng or !3dlat!4dlng
+    let lat = null, lng = null;
+    const d34 = s.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/);
+    const atMatch = s.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
+    if (d34) { lat = parseFloat(d34[1]); lng = parseFloat(d34[2]); }
+    else if (atMatch) { lat = parseFloat(atMatch[1]); lng = parseFloat(atMatch[2]); }
+
+    if (lat !== null && lng !== null) {
+      setPickerPin(lat, lng);
+      if (pickerMap) pickerMap.setView([lat, lng], 16);
+      const placeMatch = s.match(/\/maps\/place\/([^\/@?]+)/);
+      if (placeMatch && !document.getElementById("p-name").value.trim()) {
+        try {
+          const decoded = decodeURIComponent(placeMatch[1].replace(/\+/g, " "));
+          document.getElementById("p-name").value = decoded;
+        } catch {}
+      }
+      document.getElementById("p-search-results").innerHTML = "";
+      toast("📍 구글 지도 링크에서 위치가 자동 추출되었습니다!");
+      return true;
+    }
+    return false;
+  }
+
+  let googleMapsLoadPromise = null;
+  function loadGoogleMapsSdk() {
+    if (!GOOGLE_MAPS_API_KEY) return Promise.resolve(false);
+    if (window.google && window.google.maps) return Promise.resolve(true);
+    if (googleMapsLoadPromise) return googleMapsLoadPromise;
+    googleMapsLoadPromise = new Promise((resolve) => {
+      const s = document.createElement("script");
+      s.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(GOOGLE_MAPS_API_KEY)}&libraries=places&language=ko&v=weekly`;
+      s.async = true;
+      s.onload = () => resolve(true);
+      s.onerror = () => resolve(false);
+      document.head.appendChild(s);
+    });
+    return googleMapsLoadPromise;
+  }
+
+  async function searchGooglePlaces(q, refPlace) {
+    const ok = await loadGoogleMapsSdk();
+    if (!ok || !window.google || !window.google.maps) return null;
+
+    // 1) Places API (New) — 권장 방식
+    try {
+      const { Place } = await google.maps.importLibrary("places");
+      if (Place && typeof Place.searchByText === "function") {
+        const req = {
+          textQuery: q,
+          fields: ["id", "displayName", "formattedAddress", "location"],
+          language: "ko",
+          maxResultCount: 7
+        };
+        if (refPlace) {
+          req.locationBias = { center: { lat: refPlace.lat, lng: refPlace.lng }, radius: 50000 };
+        }
+        const { places } = await Place.searchByText(req);
+        if (places && places.length) {
+          return places.map(p => ({
+            name: p.displayName || q,
+            desc: p.formattedAddress || "",
+            lat: typeof p.location.lat === "function" ? p.location.lat() : p.location.lat,
+            lng: typeof p.location.lng === "function" ? p.location.lng() : p.location.lng,
+            placeId: p.id || "",
+            source: "Google"
+          }));
+        }
+        return [];
+      }
+    } catch (e) {
+      console.warn("Places API (New) 검색 실패, Legacy 시도:", e);
+    }
+
+    // 2) Legacy PlacesService fallback
+    try {
+      if (google.maps.places && google.maps.places.PlacesService) {
+        const service = new google.maps.places.PlacesService(document.createElement("div"));
+        const req = { query: q };
+        if (refPlace) {
+          req.location = new google.maps.LatLng(refPlace.lat, refPlace.lng);
+          req.radius = 50000;
+        }
+        return await new Promise((resolve) => {
+          service.textSearch(req, (results, status) => {
+            if (status === google.maps.places.PlacesServiceStatus.OK && results) {
+              resolve(results.slice(0, 7).map(r => ({
+                name: r.name || q,
+                desc: r.formatted_address || "",
+                lat: r.geometry.location.lat(),
+                lng: r.geometry.location.lng(),
+                placeId: r.place_id || "",
+                source: "Google"
+              })));
+            } else {
+              resolve(null);
+            }
+          });
+        });
+      }
+    } catch (e) {
+      console.warn("Legacy PlacesService 실패:", e);
+    }
+    return null;
+  }
+
+  function renderSearchResults(resEl, items) {
+    if (!items.length) {
+      resEl.innerHTML = `<div class="muted" style="font-size:12px;">검색 결과가 없습니다. 우측 <b>🗺️ 구글맵</b> 버튼으로 찾은 뒤 좌표(위도,경도)를 복사해 붙여넣거나 지도에서 직접 찍어보세요.</div>`;
+      return;
+    }
+    resEl.innerHTML = items.slice(0, 7).map(item => `
+      <div style="padding:7px 9px; border:1px solid var(--border); border-radius:8px; margin-bottom:4px; cursor:pointer; font-size:12px;"
+           onclick="selectGeoResult('${String(item.name).replace(/\\/g, "\\\\").replace(/'/g, "\\'")}', ${item.lat}, ${item.lng}, '${String(item.placeId || "").replace(/'/g, "\\'")}', '${String(item.desc || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'")}')">
+        📍 <b>${item.name}</b> ${item.source === "Google" ? '<span style="font-size:10px; background:#eff6ff; color:#2563eb; padding:1px 5px; border-radius:4px; font-weight:700;">Google</span>' : ''}
+        <div class="muted" style="font-size:11px; margin-top:2px;">${item.desc}</div>
+      </div>`).join("");
+  }
+
+  async function searchPlaceGeo() {
+    const q = document.getElementById("p-search").value.trim();
+    if (!q) return;
+    if (tryParseGoogleUrl(q)) return;
+
+    const resEl = document.getElementById("p-search-results");
+    const trip = getCurrentTrip();
+    const refPlace = trip && (trip.places || []).find(x => x.lat && x.lng);
+
+    if (GOOGLE_MAPS_API_KEY) {
+      resEl.innerHTML = `<span class="muted">구글 지도에서 검색 중...</span>`;
+      const gItems = await searchGooglePlaces(q, refPlace);
+      if (gItems !== null) {
+        renderSearchResults(resEl, gItems);
+        return;
+      }
+    }
+
+    resEl.innerHTML = `<span class="muted">검색 중 (Photon + OSM)...</span>`;
+    const biasParams = refPlace ? `&lat=${refPlace.lat}&lon=${refPlace.lng}` : "";
+
+    try {
+      const [photonRes, nomRes] = await Promise.allSettled([
+        fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=6${biasParams}`).then(r => r.json()),
+        fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=6&accept-language=ko&q=${encodeURIComponent(q)}`).then(r => r.json())
+      ]);
+
+      const items = [];
+      const seen = new Set();
+
+      if (photonRes.status === "fulfilled" && photonRes.value && Array.isArray(photonRes.value.features)) {
+        photonRes.value.features.forEach(f => {
+          const [lng, lat] = f.geometry.coordinates;
+          const p = f.properties || {};
+          const name = p.name || p.street || p.city || q;
+          const desc = [p.country, p.state, p.city, p.street].filter(Boolean).join(" ");
+          const key = `${lat.toFixed(3)},${lng.toFixed(3)}`;
+          if (!seen.has(key)) {
+            seen.add(key);
+            items.push({ name, desc, lat, lng });
+          }
+        });
+      }
+
+      if (nomRes.status === "fulfilled" && Array.isArray(nomRes.value)) {
+        nomRes.value.forEach(item => {
+          const lat = parseFloat(item.lat), lng = parseFloat(item.lon);
+          const name = (item.display_name || "").split(",")[0];
+          const key = `${lat.toFixed(3)},${lng.toFixed(3)}`;
+          if (!seen.has(key)) {
+            seen.add(key);
+            items.push({ name, desc: (item.display_name || "").slice(0, 55), lat, lng });
+          }
+        });
+      }
+
+      renderSearchResults(resEl, items);
+    } catch {
+      resEl.innerHTML = `<span class="muted">검색 오류가 발생했습니다. 구글맵 좌표 붙여넣기나 지도 클릭을 이용해 주세요.</span>`;
+    }
+  }
+
+  function selectGeoResult(name, lat, lng, placeId = "", address = "") {
+    document.getElementById("p-name").value = name;
+    document.getElementById("p-place-id").value = placeId || "";
+    document.getElementById("p-address").value = address || "";
+    setPickerPin(lat, lng);
+    pickerMap.setView([lat, lng], 15);
+    document.getElementById("p-search-results").innerHTML = "";
+  }
+
+  let draftPlacePhotos = [];
+
+  function compressImageFile(file, maxSide = 800, quality = 0.65) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          let { width, height } = img;
+          if (width > maxSide || height > maxSide) {
+            if (width > height) {
+              height = Math.round((height * maxSide) / width);
+              width = maxSide;
+            } else {
+              width = Math.round((width * maxSide) / height);
+              height = maxSide;
+            }
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, width, height);
+          resolve(canvas.toDataURL("image/jpeg", quality));
+        };
+        img.onerror = reject;
+        img.src = reader.result;
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function handlePlacePhotosSelect(e) {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+    const remain = Math.max(0, 4 - draftPlacePhotos.length);
+    if (remain <= 0) {
+      toast("사진은 최대 4장까지 첨부할 수 있습니다.");
+      return;
+    }
+    const targetFiles = files.slice(0, remain);
+    toast("사진을 압축하는 중...");
+    for (const f of targetFiles) {
+      try {
+        const dataUrl = await compressImageFile(f);
+        draftPlacePhotos.push(dataUrl);
+      } catch {
+        toast("일부 이미지를 불러오지 못했습니다.");
+      }
+    }
+    renderPlacePhotoPreview();
+  }
+
+  function removeDraftPhoto(idx) {
+    draftPlacePhotos.splice(idx, 1);
+    renderPlacePhotoPreview();
+  }
+
+  function renderPlacePhotoPreview() {
+    const el = document.getElementById("p-photos-preview");
+    if (!el) return;
+    if (!draftPlacePhotos.length) {
+      el.innerHTML = "";
+      return;
+    }
+    el.innerHTML = draftPlacePhotos.map((src, idx) => `
+      <div class="photo-preview-item">
+        <img src="${src}" alt="첨부 사진 ${idx + 1}" />
+        <button type="button" class="photo-remove-btn" onclick="removeDraftPhoto(${idx})">✕</button>
+      </div>
+    `).join("");
+  }
+
+  function openPhotoLightbox(src) {
+    const img = document.getElementById("lightbox-img");
+    const modal = document.getElementById("modal-lightbox");
+    if (img && modal) {
+      img.src = src;
+      modal.classList.add("open");
+    }
+  }
+
+  function closePhotoLightbox() {
+    const modal = document.getElementById("modal-lightbox");
+    if (modal) modal.classList.remove("open");
+  }
+
+  async function savePlace() {
+    if (!canEdit()) return toast("뷰어 권한은 저장할 수 없습니다.");
+    const trip = getCurrentTrip();
+    if (!trip) return;
+    const name = document.getElementById("p-name").value.trim();
+    if (!name) return toast("장소명을 입력하세요.");
+    const btn = document.getElementById("btn-save-place");
+    btn.disabled = true;
+    btn.textContent = "저장 중...";
+    try {
+      const id = document.getElementById("p-id").value || ("p_" + Date.now());
+      const obj = {
+        id, name,
+        day: parseInt(document.getElementById("p-day").value, 10) || 1,
+        time: document.getElementById("p-time").value || "",
+        cat: document.getElementById("p-cat").value || "관광",
+        memo: document.getElementById("p-memo").value.trim(),
+        lat: parseFloat(document.getElementById("p-lat").value) || null,
+        lng: parseFloat(document.getElementById("p-lng").value) || null,
+        placeId: document.getElementById("p-place-id").value || "",
+        address: document.getElementById("p-address").value || "",
+        photos: [...draftPlacePhotos]
+      };
+      const idx = trip.places.findIndex(x => x.id === id);
+      if (idx >= 0) trip.places[idx] = obj;
+      else trip.places.push(obj);
+      const saved = await window.upsertLocalTrip(trip, true);
+      closeModal("modal-place");
+      renderTripDetail();
+      if (saved) toast("☁️ 장소가 클라우드에 저장되었습니다!");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "저장하기";
+    }
+  }
+
+
+  let draftMemoPhotos = [];
+
+  function openMemoModal(editId = null) {
+    if (!canEdit()) return toast("뷰어 권한은 수정할 수 없습니다.");
+    const trip = getCurrentTrip();
+    if (!trip) return;
+    const days = getDaysCount(trip);
+    document.getElementById("m-day").innerHTML = Array.from({ length: days }, (_, i) => `<option value="${i+1}">Day ${i+1}</option>`).join("");
+    const m = editId ? trip.places.find(x => x.id === editId) : null;
+    document.getElementById("memo-modal-title").textContent = m ? "📝 일정 메모 수정" : "📝 일정 메모 추가";
+    document.getElementById("m-id").value = m ? m.id : "";
+    document.getElementById("m-day").value = m ? m.day : (currentDay || 1);
+    document.getElementById("m-time").value = m ? (m.time || "") : "";
+    document.getElementById("m-title").value = m ? (m.name || "") : "";
+    document.getElementById("m-memo").value = m ? (m.memo || "") : "";
+    draftMemoPhotos = m && Array.isArray(m.photos) ? [...m.photos] : [];
+    document.getElementById("m-photos-input").value = "";
+    renderMemoPhotoPreview();
+    document.getElementById("modal-memo").classList.add("open");
+  }
+
+  async function handleMemoPhotosSelect(e) {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+    const remain = Math.max(0, 4 - draftMemoPhotos.length);
+    if (remain <= 0) return toast("사진은 최대 4장까지 첨부할 수 있습니다.");
+    toast("사진을 압축하는 중...");
+    for (const f of files.slice(0, remain)) {
+      try { draftMemoPhotos.push(await compressImageFile(f)); }
+      catch { toast("일부 이미지를 불러오지 못했습니다."); }
+    }
+    renderMemoPhotoPreview();
+  }
+
+  function removeMemoDraftPhoto(idx) {
+    draftMemoPhotos.splice(idx, 1);
+    renderMemoPhotoPreview();
+  }
+
+  function renderMemoPhotoPreview() {
+    const el = document.getElementById("m-photos-preview");
+    if (!el) return;
+    el.innerHTML = draftMemoPhotos.map((src, idx) => `
+      <div class="photo-preview-item">
+        <img src="${src}" alt="메모 사진 ${idx + 1}" />
+        <button type="button" class="photo-remove-btn" onclick="removeMemoDraftPhoto(${idx})">✕</button>
+      </div>
+    `).join("");
+  }
+
+  async function saveMemo() {
+    if (!canEdit()) return toast("뷰어 권한은 저장할 수 없습니다.");
+    const trip = getCurrentTrip();
+    if (!trip) return;
+    const memoText = document.getElementById("m-memo").value.trim();
+    const title = document.getElementById("m-title").value.trim();
+    if (!memoText && !title && !draftMemoPhotos.length) return toast("메모 내용이나 사진을 입력하세요.");
+    const btn = document.getElementById("btn-save-memo");
+    btn.disabled = true;
+    btn.textContent = "저장 중...";
+    try {
+      const id = document.getElementById("m-id").value || ("m_" + Date.now());
+      const obj = {
+        id,
+        isMemo: true,
+        name: title || "메모",
+        day: parseInt(document.getElementById("m-day").value, 10) || 1,
+        time: document.getElementById("m-time").value || "",
+        cat: "메모",
+        memo: memoText,
+        lat: null,
+        lng: null,
+        photos: [...draftMemoPhotos]
+      };
+      const idx = trip.places.findIndex(x => x.id === id);
+      if (idx >= 0) trip.places[idx] = obj;
+      else trip.places.push(obj);
+      const saved = await window.upsertLocalTrip(trip, true);
+      closeModal("modal-memo");
+      renderTripDetail();
+      if (saved) toast("☁️ 일정 메모가 클라우드에 저장되었습니다!");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "메모 저장";
+    }
+  }
+
+  async function deletePlace(id) {
+    if (!canEdit()) return toast("뷰어 권한은 삭제할 수 없습니다.");
+    const trip = getCurrentTrip();
+    if (!trip) return;
+    trip.places = trip.places.filter(p => p.id !== id);
+    renderTripDetail();
+    const saved = await window.upsertLocalTrip(trip, true);
+    if (saved) toast("☁️ 삭제가 반영되었습니다.");
+  }
+
+  async function movePlace(id, dir) {
+    if (!canEdit()) return;
+    const trip = getCurrentTrip();
+    if (!trip) return;
+    const idx = trip.places.findIndex(p => p.id === id);
+    const target = idx + dir;
+    if (target < 0 || target >= trip.places.length) return;
+    [trip.places[idx], trip.places[target]] = [trip.places[target], trip.places[idx]];
+    renderTripDetail();
+    await window.upsertLocalTrip(trip, true);
+  }
+
+  function getEffectiveRateToKrw(currency, trip) {
+    const cur = currency || trip.currency || "KRW";
+    if (cur === "KRW") return 1;
+    if (typeof liveRatesCache[cur] === "number") return liveRatesCache[cur];
+    if (cur === trip.currency && trip.rate) return Number(trip.rate);
+    return Number(trip.rate) || 1;
+  }
+
+  function toKrw(exp, trip) {
+    const rate = getEffectiveRateToKrw(exp.currency, trip);
+    return exp.currency === "KRW" ? exp.amount : exp.amount * rate;
+  }
+
+  function renderBudget(trip) {
+    const exps = trip.expenses || [];
+    const totalKrw = exps.reduce((s, e) => s + toKrw(e, trip), 0);
+    const members = trip.members && trip.members.length ? trip.members : ["나"];
+    const perPerson = totalKrw / members.length;
+
+    document.getElementById("b-total-krw").textContent = Math.round(totalKrw).toLocaleString() + "원";
+    const pct = trip.budget ? Math.min(100, Math.round((totalKrw / trip.budget) * 100)) : 0;
+    document.getElementById("b-progress").style.width = pct + "%";
+    document.getElementById("b-budget-label").textContent = `예산 ${(trip.budget || 0).toLocaleString()}원 중 ${pct}% 사용`;
+    document.getElementById("b-per-person").textContent = Math.round(perPerson).toLocaleString() + "원";
+    const activeRate = getEffectiveRateToKrw(trip.currency, trip);
+    const fxSource = typeof liveRatesCache[trip.currency] === "number" ? "실시간" : "설정값";
+    document.getElementById("b-rate-label").innerHTML = `적용 환율(${fxSource}): 1 ${trip.currency} = ${activeRate}원 <button type="button" style="color:var(--primary); font-weight:700; margin-left:6px;" onclick="refreshBudgetLiveRates(getCurrentTrip(), true)">🔄 갱신</button>`;
+
+    const paid = {};
+    members.forEach(m => paid[m] = 0);
+    exps.forEach(e => { paid[e.payer] = (paid[e.payer] || 0) + toKrw(e, trip); });
+    const debtors = [], creditors = [];
+    Object.entries(paid).forEach(([name, amt]) => {
+      const diff = amt - perPerson;
+      if (diff < -10) debtors.push({ name, amt: -diff });
+      else if (diff > 10) creditors.push({ name, amt: diff });
+    });
+    const transfers = [];
+    let i = 0, j = 0;
+    while (i < debtors.length && j < creditors.length) {
+      const send = Math.min(debtors[i].amt, creditors[j].amt);
+      transfers.push(`<div>👉 <b>${debtors[i].name}</b> → <b>${creditors[j].name}</b> : <span style="color:var(--primary); font-weight:700;">${Math.round(send).toLocaleString()}원</span></div>`);
+      debtors[i].amt -= send; creditors[j].amt -= send;
+      if (debtors[i].amt < 10) i++;
+      if (creditors[j].amt < 10) j++;
+    }
+    document.getElementById("settlement-list").innerHTML = transfers.length ? transfers.join("") : "모두 공평하게 결제했습니다! 정산할 금액이 없어요.";
+
+    const listEl = document.getElementById("expense-list");
+    listEl.innerHTML = exps.length ? exps.map(e => `
+      <div class="row-item">
+        <div>
+          <div style="font-weight:700;">${e.title} <span class="muted">(${e.cat})</span></div>
+          <div class="muted">결제: ${e.payer}</div>
+        </div>
+        <div style="text-align:right; display:flex; align-items:center; gap:10px;">
+          <div>
+            <div style="font-weight:800;">${e.amount.toLocaleString()} ${e.currency}</div>
+            <div class="muted" style="font-size:12px;">≈ ${Math.round(toKrw(e, trip)).toLocaleString()}원</div>
+          </div>
+          <button class="btn btn-danger btn-sm edit-only" onclick="deleteExpense('${e.id}')">삭제</button>
+        </div>
+      </div>`).join("") : `<div class="muted" style="padding:16px 0; text-align:center;">기록된 지출이 없습니다.</div>`;
+  }
+
+  function openExpenseModal() {
+    if (!canEdit()) return toast("뷰어 권한은 지출을 기록할 수 없습니다.");
+    const trip = getCurrentTrip();
+    if (!trip) return;
+    document.getElementById("e-title").value = "";
+    document.getElementById("e-amount").value = "";
+    const curOrder = [trip.currency || "JPY", "KRW", "JPY", "USD", "EUR", "THB", "VND"].filter((v, i, a) => v && a.indexOf(v) === i);
+    document.getElementById("e-currency").innerHTML = curOrder.map(c => `<option value="${c}">${CURRENCY_LABELS[c] || c}</option>`).join("");
+    refreshBudgetLiveRates(trip, false);
+    document.getElementById("e-payer").innerHTML = (trip.members.length ? trip.members : ["나"]).map(m => `<option value="${m}">${m}</option>`).join("");
+    document.getElementById("modal-expense").classList.add("open");
+  }
+
+  async function saveExpense() {
+    if (!canEdit()) return;
+    const trip = getCurrentTrip();
+    if (!trip) return;
+    const title = document.getElementById("e-title").value.trim();
+    const amount = parseFloat(document.getElementById("e-amount").value);
+    if (!title || isNaN(amount)) return toast("내용과 금액을 입력하세요.");
+    const btn = document.getElementById("btn-save-expense");
+    btn.disabled = true;
+    btn.textContent = "저장 중...";
+    try {
+      trip.expenses.unshift({
+        id: "e_" + Date.now(), title, amount,
+        currency: document.getElementById("e-currency").value,
+        payer: document.getElementById("e-payer").value,
+        cat: document.getElementById("e-cat").value
+      });
+      const saved = await window.upsertLocalTrip(trip, true);
+      closeModal("modal-expense");
+      renderTripDetail();
+      if (saved) toast("☁️ 지출이 클라우드에 저장되었습니다!");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "지출 저장";
+    }
+  }
+
+  async function deleteExpense(id) {
+    if (!canEdit()) return;
+    const trip = getCurrentTrip();
+    if (!trip) return;
+    trip.expenses = trip.expenses.filter(e => e.id !== id);
+    renderTripDetail();
+    const saved = await window.upsertLocalTrip(trip, true);
+    if (saved) toast("☁️ 삭제가 반영되었습니다.");
+  }
+
+  let draftBookingPhotos = [];
+
+  function renderBookings(trip) {
+    const el = document.getElementById("booking-list");
+    const list = trip.bookings || [];
+    el.innerHTML = list.length ? list.map(b => {
+      const photosHtml = Array.isArray(b.photos) && b.photos.length
+        ? `<div class="place-photos">${b.photos.map(src => `<img class="place-photo-thumb" src="${src}" alt="${b.title}" onclick="openPhotoLightbox('${src.replace(/'/g, "\'")}')" />`).join("")}</div>`
+        : "";
+      return `
+      <div class="row-item" style="align-items:flex-start;">
+        <div style="min-width:0; flex:1;">
+          <div style="font-weight:800; font-size:15px;">${b.title}</div>
+          ${b.code ? `<div style="font-family:monospace; color:var(--primary); font-size:13px; margin-top:2px;">${b.code}</div>` : ""}
+          ${b.memo ? `<div class="muted" style="margin-top:3px; white-space:pre-line;">${b.memo}</div>` : ""}
+          ${photosHtml}
+        </div>
+        <div class="edit-only" style="display:flex; gap:4px; flex-shrink:0;">
+          <button class="btn btn-outline btn-sm" onclick="openBookingModal('${b.id}')">수정</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteBooking('${b.id}')">삭제</button>
+        </div>
+      </div>`;
+    }).join("") : `<div class="muted" style="text-align:center; padding:16px 0;">저장된 예약 정보가 없습니다.</div>`;
+  }
+
+  function openBookingModal(editId = null) {
+    if (!canEdit()) return toast("뷰어 권한은 수정할 수 없습니다.");
+    const trip = getCurrentTrip();
+    if (!trip) return;
+    const b = editId ? (trip.bookings || []).find(x => x.id === editId) : null;
+    document.getElementById("booking-modal-title").textContent = b ? "🎫 예약 수정" : "🎫 예약 추가";
+    document.getElementById("bk-id").value = b ? b.id : "";
+    document.getElementById("bk-title").value = b ? (b.title || "") : "";
+    document.getElementById("bk-code").value = b ? (b.code || "") : "";
+    document.getElementById("bk-memo").value = b ? (b.memo || "") : "";
+    draftBookingPhotos = b && Array.isArray(b.photos) ? [...b.photos] : [];
+    document.getElementById("bk-photos-input").value = "";
+    renderBookingPhotoPreview();
+    document.getElementById("modal-booking").classList.add("open");
+  }
+
+  async function handleBookingPhotosSelect(e) {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+    const remain = Math.max(0, 4 - draftBookingPhotos.length);
+    if (remain <= 0) return toast("사진은 최대 4장까지 첨부할 수 있습니다.");
+    toast("이미지를 압축하는 중...");
+    for (const f of files.slice(0, remain)) {
+      try { draftBookingPhotos.push(await compressImageFile(f)); }
+      catch { toast("일부 이미지를 불러오지 못했습니다."); }
+    }
+    renderBookingPhotoPreview();
+  }
+
+  function removeBookingDraftPhoto(idx) {
+    draftBookingPhotos.splice(idx, 1);
+    renderBookingPhotoPreview();
+  }
+
+  function renderBookingPhotoPreview() {
+    const el = document.getElementById("bk-photos-preview");
+    if (!el) return;
+    el.innerHTML = draftBookingPhotos.map((src, idx) => `
+      <div class="photo-preview-item">
+        <img src="${src}" alt="예약 이미지 ${idx + 1}" />
+        <button type="button" class="photo-remove-btn" onclick="removeBookingDraftPhoto(${idx})">✕</button>
+      </div>
+    `).join("");
+  }
+
+  async function saveBooking() {
+    if (!canEdit()) return toast("뷰어 권한은 저장할 수 없습니다.");
+    const trip = getCurrentTrip();
+    if (!trip) return;
+    const title = document.getElementById("bk-title").value.trim();
+    if (!title) return toast("예약 항목을 입력하세요.");
+    const btn = document.getElementById("btn-save-booking");
+    btn.disabled = true;
+    btn.textContent = "저장 중...";
+    try {
+      const id = document.getElementById("bk-id").value || ("b_" + Date.now());
+      const obj = {
+        id,
+        title,
+        code: document.getElementById("bk-code").value.trim(),
+        memo: document.getElementById("bk-memo").value.trim(),
+        photos: [...draftBookingPhotos]
+      };
+      const idx = trip.bookings.findIndex(x => x.id === id);
+      if (idx >= 0) trip.bookings[idx] = obj;
+      else trip.bookings.push(obj);
+      const saved = await window.upsertLocalTrip(trip, true);
+      closeModal("modal-booking");
+      renderTripDetail();
+      if (saved) toast("☁️ 예약 정보가 클라우드에 저장되었습니다!");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "예약 저장";
+    }
+  }
+
+  async function deleteBooking(id) {
+    if (!canEdit()) return;
+    const trip = getCurrentTrip();
+    if (!trip) return;
+    trip.bookings = trip.bookings.filter(b => b.id !== id);
+    renderTripDetail();
+    await window.upsertLocalTrip(trip, true);
+  }
+
+  function renderChecklist(trip) {
+    const el = document.getElementById("check-list");
+    const list = trip.checklist || [];
+    const disabledAttr = canEdit() ? "" : "disabled";
+    el.innerHTML = list.length ? list.map(c => `
+      <div class="row-item">
+        <label style="display:flex; align-items:center; gap:10px; cursor:${canEdit() ? 'pointer' : 'default'}; flex:1;">
+          <input type="checkbox" style="width:18px; height:18px;" ${c.done ? "checked" : ""} ${disabledAttr} onchange="toggleCheck('${c.id}')" />
+          <span style="${c.done ? 'text-decoration:line-through; color:var(--muted);' : 'font-weight:600;'}">${c.text}</span>
+        </label>
+        <button class="btn btn-danger btn-sm edit-only" onclick="deleteCheck('${c.id}')">삭제</button>
+      </div>`).join("") : `<div class="muted" style="text-align:center; padding:16px 0;">등록된 준비물이 없습니다.</div>`;
+  }
+
+  async function addCheckItem() {
+    if (!canEdit()) return;
+    const input = document.getElementById("new-check-input");
+    const text = input.value.trim();
+    if (!text) return;
+    const trip = getCurrentTrip();
+    if (!trip) return;
+    trip.checklist.push({ id: "c_" + Date.now(), text, done: false });
+    input.value = "";
+    renderTripDetail();
+    const saved = await window.upsertLocalTrip(trip, true);
+    if (saved) toast("☁️ 준비물이 저장되었습니다!");
+  }
+
+  async function toggleCheck(id) {
+    if (!canEdit()) return;
+    const trip = getCurrentTrip();
+    if (!trip) return;
+    const item = trip.checklist.find(c => c.id === id);
+    if (item) item.done = !item.done;
+    renderTripDetail();
+    await window.upsertLocalTrip(trip, true);
+  }
+
+  async function deleteCheck(id) {
+    if (!canEdit()) return;
+    const trip = getCurrentTrip();
+    if (!trip) return;
+    trip.checklist = trip.checklist.filter(c => c.id !== id);
+    renderTripDetail();
+    await window.upsertLocalTrip(trip, true);
+  }
+
+  function openShareModal() {
+    const trip = getCurrentTrip();
+    if (!trip) return;
+    const base = location.origin + location.pathname;
+    document.getElementById("share-url-editor").value = `${base}?trip=${trip.id}&invite=editor`;
+    document.getElementById("share-url-viewer").value = `${base}?trip=${trip.id}&invite=viewer`;
+    document.getElementById("share-code").value = trip.id;
+    document.getElementById("modal-share").classList.add("open");
+  }
+
+  function copyText(id) {
+    const el = document.getElementById(id);
+    el.select();
+    navigator.clipboard.writeText(el.value);
+    toast("복사되었습니다!");
+  }
+
+  function openImportModal() {
+    if (!canEdit()) return toast("뷰어 권한은 사용할 수 없습니다.");
+    document.getElementById("modal-import").classList.add("open");
+  }
+
+  function importExcelBudget(e) {
+    if (!canEdit()) return;
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async (ev) => {
+      const wb = XLSX.read(ev.target.result, { type: "binary" });
+      const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+      const trip = getCurrentTrip();
+      if (!trip) return;
+      let count = 0;
+      rows.forEach(r => {
+        const title = r["내용"] || r["항목"] || r["지출명"] || Object.values(r)[0];
+        const amount = parseFloat(String(r["금액"] || r["지출금액"] || Object.values(r)[1] || "0").replace(/[^0-9.]/g, ""));
+        if (title && amount > 0) {
+          trip.expenses.push({ id: "e_" + Date.now() + "_" + count, title: String(title), amount, currency: trip.currency, payer: trip.members[0] || "나", cat: r["카테고리"] || "기타" });
+          count++;
+        }
+      });
+      closeModal("modal-import");
+      renderTripDetail();
+      const saved = await window.upsertLocalTrip(trip, true);
+      if (saved) toast(`☁️ 엑셀에서 ${count}건의 지출을 저장했습니다!`);
+    };
+    reader.readAsBinaryString(file);
+  }
+
+  async function importNolText() {
+    if (!canEdit()) return;
+    const text = document.getElementById("nol-text").value.trim();
+    if (!text) return;
+    const trip = getCurrentTrip();
+    if (!trip) return;
+    let day = 1, count = 0;
+    text.split("\n").forEach(line => {
+      const s = line.trim();
+      if (!s) return;
+      const dm = s.match(/day\s*(\d+)/i);
+      if (dm) { day = parseInt(dm[1], 10); return; }
+      const tm = s.match(/^(\d{1,2}:\d{2})\s+(.*)$/);
+      const time = tm ? tm[1] : "";
+      const name = tm ? tm[2] : s;
+      trip.places.push({ id: "p_" + Date.now() + "_" + count, day, time, name, cat: "관광", memo: "", lat: null, lng: null });
+      count++;
+    });
+    document.getElementById("nol-text").value = "";
+    closeModal("modal-import");
+    renderTripDetail();
+    const saved = await window.upsertLocalTrip(trip, true);
+    if (saved) toast(`☁️ ${count}개 일정을 클라우드에 저장했습니다!`);
+  }
+
+  function exportCurrentTripJson() {
+    const trip = getCurrentTrip();
+    if (!trip) return;
+    const blob = new Blob([JSON.stringify(trip, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `${trip.title}_${trip.id}.json`;
+    a.click();
+  }
+
+  function importTripJson(e) {
+    if (!canEdit()) return;
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async (ev) => {
+      try {
+        const data = JSON.parse(ev.target.result);
+        if (!data.id) data.id = genCode();
+        closeModal("modal-import");
+        const saved = await window.upsertLocalTrip(data, true);
+        await openTrip(data.id);
+        if (saved) toast("☁️ JSON 여행 데이터를 클라우드에 복원했습니다!");
+      } catch { toast("올바른 JSON 파일이 아닙니다."); }
+    };
+    reader.readAsText(file);
+  }
+
+  window.startApp = async function() {
+    const params = new URLSearchParams(location.search);
+    const sharedId = params.get("trip") || sessionStorage.getItem("hwanhee_invite_trip");
+    sessionStorage.removeItem("hwanhee_invite_trip");
+    if (sharedId) {
+      await openTrip(sharedId.toUpperCase());
+    } else {
+      goHome();
+    }
+  };
+</script>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+  import { getFirestore, doc, setDoc, updateDoc, onSnapshot, getDoc, collection, getDocs, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyAVbZH-jQTuO392waOEFZFmGLvL6SW1ojU",
+    authDomain: "hwanhee-tour.firebaseapp.com",
+    projectId: "hwanhee-tour",
+    storageBucket: "hwanhee-tour.firebasestorage.app",
+    messagingSenderId: "98250964628",
+    appId: "1:98250964628:web:0bf604870fd8495bebfe81",
+    measurementId: "G-WTMBKH88PY"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+  const provider = new GoogleAuthProvider();
+
+  let cloudReady = false;
+  let unsubscribeTrip = null;
+  let unsubscribeUserStatus = null;
+  let unsubscribeAdminUsers = null;
+
+  window.handleGoogleLogin = async function() {
+    try {
+      await signInWithPopup(auth, provider);
+    } catch (e) {
+      console.error("구글 로그인 실패:", e);
+      toast(`❌ 로그인 실패: ${e?.code || e?.message}`, 4000);
+    }
+  };
+
+  window.handleLogout = async function() {
+    try {
+      if (unsubscribeTrip) { unsubscribeTrip(); unsubscribeTrip = null; }
+      if (unsubscribeUserStatus) { unsubscribeUserStatus(); unsubscribeUserStatus = null; }
+      if (unsubscribeAdminUsers) { unsubscribeAdminUsers(); unsubscribeAdminUsers = null; }
+      window.isUserApproved = false;
+      cloudReady = false;
+      await signOut(auth);
+      toast("로그아웃되었습니다.");
+    } catch (e) {
+      toast("로그아웃 오류: " + (e?.message || e));
+    }
+  };
+
+  function showAuthGate(mode, email = "") {
+    document.getElementById("auth-gate").classList.remove("hidden");
+    document.getElementById("home-view").classList.add("hidden");
+    document.getElementById("trip-view").classList.add("hidden");
+    document.getElementById("trip-header-actions").classList.add("hidden");
+    document.getElementById("btn-admin-panel").classList.add("hidden");
+    document.getElementById("role-badge").classList.add("hidden");
+
+    const msgEl = document.getElementById("auth-msg");
+    const loginArea = document.getElementById("auth-login-area");
+    const statusArea = document.getElementById("auth-status-area");
+    const emailEl = document.getElementById("auth-user-email");
+    const inviteRole = sessionStorage.getItem("hwanhee_invite_role");
+
+    if (mode === "login") {
+      document.getElementById("btn-logout").classList.add("hidden");
+      setSyncBadge("local", "로그인 필요");
+      if (inviteRole === "editor") {
+        msgEl.innerHTML = "✏️ <b>편집자 초대 링크</b>로 접속했습니다.<br>구글 로그인 시 자동으로 승인됩니다.";
+      } else if (inviteRole === "viewer") {
+        msgEl.innerHTML = "👀 <b>뷰어 초대 링크</b>로 접속했습니다.<br>구글 로그인 시 자동으로 승인됩니다.";
+      } else {
+        msgEl.textContent = "승인된 구글 계정으로 로그인해야 이용할 수 있습니다.";
+      }
+      loginArea.classList.remove("hidden");
+      statusArea.classList.add("hidden");
+    } else if (mode === "pending") {
+      document.getElementById("btn-logout").classList.remove("hidden");
+      setSyncBadge("pending", "승인 대기 중");
+      msgEl.innerHTML = "관리자 승인 대기 중입니다.<br>관리자가 승인하면 자동으로 화면이 열립니다.";
+      emailEl.textContent = email;
+      loginArea.classList.add("hidden");
+      statusArea.classList.remove("hidden");
+    } else if (mode === "blocked") {
+      document.getElementById("btn-logout").classList.remove("hidden");
+      setSyncBadge("error", "접근 차단됨");
+      msgEl.textContent = "관리자에 의해 접근이 제한된 계정입니다.";
+      emailEl.textContent = email;
+      loginArea.classList.add("hidden");
+      statusArea.classList.remove("hidden");
+    }
+  }
+
+  async function enterApprovedApp(role) {
+    applyRoleUI(role);
+    const isAdmin = role === "admin";
+    if (window.isUserApproved) {
+      if (window.currentTripId) window.renderTripDetail();
+      else renderHome();
+      return;
+    }
+    window.isUserApproved = true;
+    cloudReady = true;
+    setSyncBadge("cloud", "실시간 동기화");
+    document.getElementById("btn-logout").classList.remove("hidden");
+    if (isAdmin) {
+      document.getElementById("btn-admin-panel").classList.remove("hidden");
+      subscribeAdminUsers();
+    }
+    await window.startApp();
+    await window.syncAllWithCloud();
+    if (window.currentTripId) window.subscribeCloudTrip(window.currentTripId);
+  }
+
+  function subscribeAdminUsers() {
+    if (unsubscribeAdminUsers) unsubscribeAdminUsers();
+    unsubscribeAdminUsers = onSnapshot(collection(db, "users"), (snap) => {
+      const list = [];
+      snap.forEach(d => list.push({ uid: d.id, ...d.data() }));
+      const order = { pending: 0, approved: 1, blocked: 2 };
+      list.sort((a, b) => (order[a.status] ?? 9) - (order[b.status] ?? 9) || (b.updatedAt || 0) - (a.updatedAt || 0));
+
+      const pendingCount = list.filter(u => u.status === "pending").length;
+      const badge = document.getElementById("admin-pending-count");
+      if (pendingCount > 0) {
+        badge.textContent = pendingCount;
+        badge.classList.remove("hidden");
+      } else {
+        badge.classList.add("hidden");
+      }
+
+      const el = document.getElementById("admin-user-list");
+      if (!list.length) {
+        el.innerHTML = `<div class="muted" style="text-align:center; padding:16px 0;">등록된 사용자가 없습니다.</div>`;
+        return;
+      }
+      el.innerHTML = list.map(u => {
+        const isMe = (u.email || "").toLowerCase() === ADMIN_EMAIL;
+        const roleLabel = u.role === "admin" ? "관리자" : (u.role === "editor" ? "편집자" : "뷰어");
+        const stBadge = u.status === "approved"
+          ? `<span class="badge badge-cloud">승인됨 (${roleLabel})</span>`
+          : u.status === "blocked"
+          ? `<span class="badge badge-error">차단됨</span>`
+          : `<span class="badge badge-pending">대기 중</span>`;
+        const actions = isMe
+          ? `<span class="muted" style="font-size:12px; font-weight:700;">최고 관리자</span>`
+          : `<div style="display:flex; gap:4px; flex-wrap:wrap; justify-content:flex-end;">
+              ${u.status !== "approved" || u.role !== "editor" ? `<button class="btn btn-success btn-sm" onclick="setUserAccess('${u.uid}', 'approved', 'editor')">편집자 승인</button>` : ""}
+              ${u.status !== "approved" || u.role !== "viewer" ? `<button class="btn btn-outline btn-sm" onclick="setUserAccess('${u.uid}', 'approved', 'viewer')">뷰어 승인</button>` : ""}
+              ${u.status !== "blocked" ? `<button class="btn btn-danger btn-sm" onclick="setUserAccess('${u.uid}', 'blocked', '${u.role || 'viewer'}')">차단</button>` : ""}
+              <button class="btn btn-outline btn-sm" style="color:var(--danger); border-color:#fecaca;" onclick="deleteUserAccess('${u.uid}', '${(u.email || u.displayName || '이름 없음').replace(/'/g, "\'")}')">삭제</button>
+            </div>`;
+        return `
+          <div class="row-item">
+            <div>
+              <div style="font-weight:700; display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                ${u.displayName || "이름 없음"} ${stBadge}
+              </div>
+              <div class="muted" style="font-size:12px;">${u.email || ""}</div>
+            </div>
+            ${actions}
+          </div>`;
+      }).join("");
+    }, (e) => {
+      console.error("회원 목록 조회 오류:", e);
+    });
+  }
+
+  window.setUserAccess = async function(uid, status, role) {
+    try {
+      await updateDoc(doc(db, "users", uid), { status, role, updatedAt: Date.now() });
+      if (status === "blocked") toast("🚫 사용자를 차단했습니다.");
+      else toast(`✅ ${role === "editor" ? "편집자" : "뷰어"} 권한으로 승인했습니다.`);
+    } catch (e) {
+      toast("❌ 상태 변경 실패: " + (e?.code || e?.message), 4000);
+    }
+  };
+
+  window.deleteUserAccess = async function(uid, label) {
+    if (!confirm(`'${label}' 항목을 회원 목록에서 완전히 삭제할까요?`)) return;
+    try {
+      await deleteDoc(doc(db, "users", uid));
+      toast("🗑️ 회원 목록에서 삭제되었습니다.");
+    } catch (e) {
+      toast("❌ 삭제 실패: " + (e?.code || e?.message), 4000);
+    }
+  };
+
+  onAuthStateChanged(auth, async (user) => {
+    if (unsubscribeUserStatus) { unsubscribeUserStatus(); unsubscribeUserStatus = null; }
+    if (!user || !user.email) {
+      if (user && !user.email) {
+        try { await signOut(auth); } catch {}
+      }
+      window.isUserApproved = false;
+      cloudReady = false;
+      showAuthGate("login");
+      return;
+    }
+
+    const email = (user.email || "").toLowerCase();
+    const isAdmin = email === ADMIN_EMAIL;
+    const inviteRole = sessionStorage.getItem("hwanhee_invite_role");
+    const userRef = doc(db, "users", user.uid);
+
+    try {
+      const snap = await getDoc(userRef);
+      if (!snap.exists()) {
+        const autoApprove = isAdmin || inviteRole === "editor" || inviteRole === "viewer";
+        const initialRole = isAdmin ? "admin" : (inviteRole === "editor" ? "editor" : "viewer");
+        await setDoc(userRef, {
+          uid: user.uid,
+          email: user.email || "",
+          displayName: user.displayName || "",
+          status: autoApprove ? "approved" : "pending",
+          role: initialRole,
+          createdAt: Date.now(),
+          updatedAt: Date.now()
+        });
+        if (!isAdmin && autoApprove) {
+          toast(`🎉 초대 링크로 ${initialRole === "editor" ? "편집자" : "뷰어"} 자동 승인되었습니다!`);
+        }
+      } else {
+        const existing = snap.data();
+        if (isAdmin && (existing.status !== "approved" || existing.role !== "admin")) {
+          await updateDoc(userRef, { status: "approved", role: "admin", updatedAt: Date.now() });
+        } else if (!isAdmin && existing.status !== "blocked" && (inviteRole === "editor" || inviteRole === "viewer")) {
+          const shouldUpgrade = existing.status === "pending" || (existing.role === "viewer" && inviteRole === "editor");
+          if (shouldUpgrade) {
+            await updateDoc(userRef, { status: "approved", role: inviteRole, updatedAt: Date.now() });
+            toast(`🎉 초대 링크로 ${inviteRole === "editor" ? "편집자" : "뷰어"} 권한이 적용되었습니다!`);
+          }
+        }
+      }
+      sessionStorage.removeItem("hwanhee_invite_role");
+    } catch (e) {
+      console.error("사용자 문서 초기화 오류:", e);
+      toast(`⚠️ 권한 확인 오류 (${e?.code || "규칙 확인 필요"})`, 4500);
+    }
+
+    if (isAdmin) {
+      enterApprovedApp("admin");
+      return;
+    }
+
+    unsubscribeUserStatus = onSnapshot(userRef, (docSnap) => {
+      const data = docSnap.exists() ? docSnap.data() : { status: "pending", role: "viewer" };
+      if (data.status === "approved") {
+        enterApprovedApp(data.role || "viewer");
+      } else if (data.status === "blocked") {
+        window.isUserApproved = false;
+        cloudReady = false;
+        showAuthGate("blocked", user.email);
+      } else {
+        window.isUserApproved = false;
+        cloudReady = false;
+        showAuthGate("pending", user.email);
+      }
+    }, (e) => {
+      console.error("사용자 상태 구독 오류:", e);
+      showAuthGate("pending", user.email);
+    });
+  });
+
+  window.saveTripToCloud = async function(trip) {
+    if (!cloudReady || !window.isUserApproved || !canEdit()) {
+      setSyncBadge("error", "권한 없음");
+      return false;
+    }
+    const savedVersion = trip.updatedAt || 0;
+    pendingSaves++;
+    setSyncBadge("saving", "저장 중...");
+    try {
+      const cleanTrip = JSON.parse(JSON.stringify(trip));
+      await setDoc(doc(db, "trips", trip.id), cleanTrip);
+      const latestLocal = trips.find(t => t.id === trip.id);
+      if (!latestLocal || (latestLocal.updatedAt || 0) <= savedVersion) {
+        markClean(trip.id);
+      }
+      lastCloudError = "";
+      return true;
+    } catch (e) {
+      const errMsg = e?.code || e?.message || String(e);
+      lastCloudError = errMsg;
+      console.error("클라우드 저장 실패:", e);
+      toast(`❌ 클라우드 저장 실패 (${errMsg})`, 4500);
+      setSyncBadge("error", "저장 실패");
+      return false;
+    } finally {
+      pendingSaves = Math.max(0, pendingSaves - 1);
+      if (pendingSaves === 0 && !lastCloudError && cloudReady) {
+        setSyncBadge("cloud", "실시간 동기화");
+      }
+    }
+  };
+
+  window.deleteTripFromCloud = async function(tripId) {
+    if (!cloudReady || !window.isUserApproved || !canEdit()) return false;
+    try {
+      await deleteDoc(doc(db, "trips", tripId));
+      return true;
+    } catch (e) {
+      console.error("클라우드 삭제 실패:", e);
+      toast(`❌ 클라우드 삭제 실패 (${e?.code || "오류"})`, 4000);
+      return false;
+    }
+  };
+
+  window.unsubscribeCurrentCloudTrip = function() {
+    if (unsubscribeTrip) {
+      unsubscribeTrip();
+      unsubscribeTrip = null;
+    }
+  };
+
+  window.subscribeCloudTrip = function(tripId) {
+    window.unsubscribeCurrentCloudTrip();
+    if (!cloudReady || !window.isUserApproved) return;
+    unsubscribeTrip = onSnapshot(doc(db, "trips", tripId), (snap) => {
+      if (snap.exists()) {
+        const remote = snap.data();
+        window.upsertLocalTrip(remote, false);
+        if (window.currentTripId === tripId) window.renderTripDetail();
+      }
+    }, (e) => {
+      console.error("실시간 구독 오류:", e);
+      lastCloudError = e?.code || e?.message || "구독 오류";
+      setSyncBadge("error", "동기화 오류");
+    });
+  };
+
+  window.fetchCloudTrip = async function(tripId) {
+    if (!cloudReady || !window.isUserApproved) return null;
+    try {
+      const snap = await getDoc(doc(db, "trips", tripId));
+      return snap.exists() ? snap.data() : null;
+    } catch (e) {
+      console.error("클라우드 조회 실패:", e);
+      toast(`❌ 클라우드 조회 실패 (${e?.code || "오류"})`, 3500);
+      return null;
+    }
+  };
+
+  window.syncAllWithCloud = async function() {
+    if (isSyncingAll || !cloudReady || !window.isUserApproved) return;
+    isSyncingAll = true;
+    try {
+      if (canEdit()) {
+        for (const tripId of Array.from(dirtyTripIds)) {
+          const t = trips.find(x => x.id === tripId);
+          if (t) await window.saveTripToCloud(t);
+        }
+      }
+
+      const snap = await getDocs(collection(db, "trips"));
+      const remoteMap = new Map();
+      snap.forEach(d => {
+        remoteMap.set(d.id, normalizeTrip(d.data()));
+      });
+
+      const nextTrips = [];
+      const seenIds = new Set();
+
+      for (const localTrip of trips) {
+        if (recentlyDeletedIds.has(localTrip.id)) continue;
+        seenIds.add(localTrip.id);
+        const remote = remoteMap.get(localTrip.id);
+        if (remote) {
+          if (canEdit() && dirtyTripIds.has(localTrip.id) && (localTrip.updatedAt || 0) >= (remote.updatedAt || 0)) {
+            nextTrips.push(localTrip);
+          } else {
+            const pick = (remote.updatedAt || 0) >= (localTrip.updatedAt || 0) ? remote : localTrip;
+            nextTrips.push(pick);
+            if (pick === remote) markClean(localTrip.id);
+          }
+        } else {
+          if (canEdit() && (dirtyTripIds.has(localTrip.id) || !syncedTripIds.has(localTrip.id))) {
+            nextTrips.push(localTrip);
+            await window.saveTripToCloud(localTrip);
+          }
+        }
+      }
+
+      for (const [id, remote] of remoteMap.entries()) {
+        if (!seenIds.has(id) && !recentlyDeletedIds.has(id)) {
+          nextTrips.push(remote);
+          markClean(id);
+        }
+      }
+
+      nextTrips.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+      trips = nextTrips;
+      saveLocal();
+
+      if (!window.currentTripId) renderHome();
+      else if (trips.find(t => t.id === window.currentTripId)) window.renderTripDetail();
+
+      if (pendingSaves === 0 && !lastCloudError) setSyncBadge("cloud", "실시간 동기화");
+    } catch (e) {
+      lastCloudError = e?.code || e?.message || "동기화 실패";
+      console.error("전체 동기화 오류:", e);
+      toast(`⚠️ 목록 동기화 실패 (${lastCloudError})`, 3500);
+    } finally {
+      isSyncingAll = false;
+    }
+  };
+</script>
+</body>
+</html>
