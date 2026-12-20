@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <style>
     :root {
       --primary: #3b6cf5;
@@ -1002,7 +1003,7 @@
     </div>
     <div class="form-row">
       <div class="form-group"><label>장소명 *</label><input id="p-name" placeholder="장소 이름" /></div>
-      <div class="form-group"><label>시간</label><input id="p-time" type="time" value="10:00" /></div>
+      <div class="form-group"><label>시간 (선택)</label><input id="p-time" type="time" /></div>
     </div>
     <div class="form-row">
       <div class="form-group"><label>일자</label><select id="p-day"></select></div>
@@ -1039,9 +1040,10 @@
 <div id="modal-expense" class="modal-backdrop">
   <div class="modal">
     <div class="modal-header">
-      <h3>지출 기록</h3>
+      <h3 id="expense-modal-title">지출 기록</h3>
       <button onclick="closeModal('modal-expense')">✕</button>
     </div>
+    <input type="hidden" id="e-id" />
     <div class="form-group"><label>지출 일자</label><select id="e-day"></select></div>
     <div class="form-group"><label>내용 *</label><input id="e-title" placeholder="예: 이치란 라멘 저녁" /></div>
     <div class="form-row">
@@ -1222,7 +1224,7 @@
   let homeFxIdx = 0;
   let cityRegionTab = "overseas";
   const DOMESTIC_MAP_KEY = "hwanhee_domestic_map_pref";
-  let domesticMapPref = localStorage.getItem(DOMESTIC_MAP_KEY) || "naver";
+  let domesticMapPref = localStorage.getItem(DOMESTIC_MAP_KEY) || "google";
 
   const DEFAULT_CHECKLIST = [
     { text: "여권", tip: "사진 찍어두기" },
@@ -2500,7 +2502,7 @@
     document.getElementById("p-place-id").value = p && p.placeId ? p.placeId : "";
     document.getElementById("p-address").value = p && p.address ? p.address : "";
     document.getElementById("p-name").value = p ? p.name : "";
-    document.getElementById("p-time").value = p ? (p.time || "10:00") : (preset === "hotel" ? "15:00" : "10:00");
+    document.getElementById("p-time").value = p ? (p.time || "") : (preset === "hotel" ? "15:00" : "");
     document.getElementById("p-day").value = p ? p.day : (currentDay === 0 ? 1 : currentDay);
     document.getElementById("p-cat").value = p ? (p.cat || "관광") : defaultCat;
     document.getElementById("p-memo").value = p ? (p.memo || "") : "";
@@ -2918,7 +2920,8 @@
               <div style="font-weight:800; font-size:14px;">${e.amount.toLocaleString()} ${e.currency}</div>
               <div class="muted" style="font-size:11px;">≈ ${Math.round(toKrw(e, trip)).toLocaleString()}원</div>
             </div>
-            <button class="icon-btn danger edit-only" onclick="deleteExpense('${e.id}')">✕</button>
+            <button class="icon-btn edit-only" title="수정" onclick="openExpenseModal('${e.id}')">✎</button>
+            <button class="icon-btn danger edit-only" title="삭제" onclick="deleteExpense('${e.id}')">✕</button>
           </div>
         </div>`).join("") : `<div class="empty-dashed" style="padding:18px;">비용 없음</div>`;
 
@@ -2937,7 +2940,7 @@
     }).join("");
   }
 
-  function openExpenseModal() {
+  function openExpenseModal(editId = null) {
     if (!canEdit()) return;
     const trip = getCurrentTrip();
     if (!trip) return;
@@ -2945,12 +2948,21 @@
     const dayOpts = [`<option value="0">여행 준비 (사전 결제)</option>`];
     for (let i = 1; i <= days; i++) dayOpts.push(`<option value="${i}">${i}일차 (${formatShortDate(trip.startDate, i)})</option>`);
     document.getElementById("e-day").innerHTML = dayOpts.join("");
-    document.getElementById("e-day").value = currentBudgetDay >= 0 ? currentBudgetDay : 1;
-    document.getElementById("e-title").value = "";
-    document.getElementById("e-amount").value = "";
-    const curOrder = [trip.currency || "JPY", "KRW", "JPY", "USD", "EUR", "THB", "VND"].filter((v, i, a) => v && a.indexOf(v) === i);
+
+    const curOrder = ["KRW", trip.currency || "JPY", "JPY", "USD", "EUR", "THB", "VND"].filter((v, i, a) => v && a.indexOf(v) === i);
     document.getElementById("e-currency").innerHTML = curOrder.map(c => `<option value="${c}">${CURRENCY_LABELS[c] || c}</option>`).join("");
     document.getElementById("e-payer").innerHTML = (trip.members.length ? trip.members : ["나"]).map(m => `<option value="${m}">${m}</option>`).join("");
+
+    const exp = editId ? (trip.expenses || []).find(x => x.id === editId) : null;
+    document.getElementById("expense-modal-title").textContent = exp ? "지출 수정" : "지출 기록";
+    document.getElementById("btn-save-expense").textContent = exp ? "수정 내용 저장" : "지출 저장";
+    document.getElementById("e-id").value = exp ? exp.id : "";
+    document.getElementById("e-day").value = exp ? (typeof exp.day === "number" ? exp.day : 0) : (currentBudgetDay >= 0 ? currentBudgetDay : 1);
+    document.getElementById("e-title").value = exp ? (exp.title || "") : "";
+    document.getElementById("e-amount").value = exp ? (exp.amount ?? "") : "";
+    document.getElementById("e-currency").value = exp ? (exp.currency || "KRW") : "KRW";
+    document.getElementById("e-payer").value = exp ? (exp.payer || (trip.members[0] || "나")) : (trip.members[0] || "나");
+    document.getElementById("e-cat").value = exp ? (exp.cat || "식비") : "식비";
     document.getElementById("modal-expense").classList.add("open");
   }
 
@@ -2960,18 +2972,22 @@
     const title = document.getElementById("e-title").value.trim();
     const amount = parseFloat(document.getElementById("e-amount").value);
     if (!trip || !title || isNaN(amount)) return toast("내용과 금액을 입력하세요.");
-    trip.expenses.unshift({
-      id: "e_" + Date.now(),
+    const editId = document.getElementById("e-id").value.trim();
+    const obj = {
+      id: editId || ("e_" + Date.now()),
       day: parseInt(document.getElementById("e-day").value, 10) || 0,
       title, amount,
       currency: document.getElementById("e-currency").value,
       payer: document.getElementById("e-payer").value,
       cat: document.getElementById("e-cat").value
-    });
+    };
+    const idx = trip.expenses.findIndex(x => x.id === obj.id);
+    if (idx >= 0) trip.expenses[idx] = obj;
+    else trip.expenses.unshift(obj);
     closeModal("modal-expense");
     renderTripDetail();
     const saved = await window.upsertLocalTrip(trip, true);
-    if (saved) toast("☁️ 지출이 저장되었습니다!");
+    if (saved) toast(editId ? "☁️ 지출이 수정되었습니다!" : "☁️ 지출이 저장되었습니다!");
   }
 
   async function deleteExpense(id) {
@@ -2983,13 +2999,9 @@
     await window.upsertLocalTrip(trip, true);
   }
 
-  function isDomesticCoord(lat, lng) {
-    return lat >= 33.0 && lat <= 38.7 && lng >= 124.5 && lng <= 131.0;
-  }
-
   function buildDirectionsUrl(p1, p2, km) {
     const trip = getCurrentTrip();
-    const isDom = (trip && trip.currency === "KRW") || isDomesticCoord(p1.lat, p1.lng);
+    const isDom = !!(trip && trip.currency === "KRW");
     if (isDom && domesticMapPref === "naver") {
       const mode = km < 1.2 ? "walk" : "car";
       return `https://map.naver.com/p/directions/${p1.lng},${p1.lat},${encodeURIComponent(p1.name || "출발")}/${p2.lng},${p2.lat},${encodeURIComponent(p2.name || "도착")}/-/${mode}`;
@@ -3094,34 +3106,57 @@
     setTimeout(() => window.print(), 120);
   }
 
+  async function generateRealPdfBlob(trip) {
+    if (typeof html2pdf === "undefined") return null;
+    const container = document.createElement("div");
+    container.style.cssText = "width:720px; padding:24px; background:#fff; color:#111827; font-family:-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Pretendard',sans-serif;";
+    container.innerHTML = buildPrintItineraryHtml(trip);
+    document.body.appendChild(container);
+    try {
+      const opt = {
+        margin: [10, 10, 10, 10],
+        filename: `${trip.title}.pdf`,
+        image: { type: "jpeg", quality: 0.92 },
+        html2canvas: { scale: 2, useCORS: true, backgroundColor: "#ffffff" },
+        jsPDF: { unit: "mm", format: "a4", orientation: "portrait" }
+      };
+      const blob = await html2pdf().set(opt).from(container).outputPdf("blob");
+      return blob;
+    } catch (e) {
+      console.warn("html2pdf 실패:", e);
+      return null;
+    } finally {
+      document.body.removeChild(container);
+    }
+  }
+
   async function runExportAction(mode) {
     closeExportSheet();
     const trip = getCurrentTrip();
     if (!trip) return;
 
     if (currentExportType === "pdf") {
-      if (mode === "share") {
-        // Share full itinerary text or open PDF print
-        const days = getDaysCount(trip);
-        let text = `✈️ ${trip.title} (${trip.startDate} ~ ${trip.endDate})
-
-`;
-        for (let d = 1; d <= days; d++) {
-          const dList = (trip.places || []).filter(p => p.day === d);
-          text += `[${d}일차 ${formatDayDate(trip.startDate, d)}]
-`;
-          dList.forEach((p, idx) => { text += `${p.time ? p.time + " " : ""}${p.name}
-`; });
-          text += `
-`;
+      const filename = `${trip.title}.pdf`;
+      toast("📄 PDF 파일을 생성하는 중...", 3000);
+      const blob = await generateRealPdfBlob(trip);
+      if (blob) {
+        if (mode === "share" && navigator.share && navigator.canShare) {
+          try {
+            const file = new File([blob], filename, { type: "application/pdf" });
+            if (navigator.canShare({ files: [file] })) {
+              await navigator.share({ title: trip.title, files: [file] });
+              return;
+            }
+          } catch {}
         }
-        if (navigator.share) {
-          try { await navigator.share({ title: trip.title, text, url: location.href }); return; } catch {}
-        }
-        exportTripPdfFull();
-      } else {
-        exportTripPdfFull();
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = filename;
+        a.click();
+        toast("📄 PDF 파일이 저장되었습니다!");
+        return;
       }
+      exportTripPdfFull();
       return;
     }
 
@@ -3525,10 +3560,12 @@
     if (mode === "login") {
       document.getElementById("btn-logout").classList.add("hidden");
       setSyncBadge("local", "로그인 필요");
+      const inviteTrip = sessionStorage.getItem("hwanhee_invite_trip");
+      const tripBadge = inviteTrip ? `<div style="margin:10px auto 4px; display:inline-block; background:var(--primary-soft); color:var(--primary); padding:5px 12px; border-radius:999px; font-weight:800; font-size:12px;">✈️ 초대된 여행 코드: ${inviteTrip}</div><br>` : "";
       if (inviteRole === "editor") {
-        msgEl.innerHTML = "✏️ <b>편집자 초대 링크</b>로 접속했습니다.<br>구글 로그인 시 자동으로 승인됩니다.";
+        msgEl.innerHTML = `${tripBadge}✏️ <b>편집자 초대장</b>이 도착했습니다.<br>구글 로그인 후 수락하면 바로 함께 편집할 수 있습니다.`;
       } else if (inviteRole === "viewer") {
-        msgEl.innerHTML = "👀 <b>뷰어 초대 링크</b>로 접속했습니다.<br>구글 로그인 시 자동으로 승인됩니다.";
+        msgEl.innerHTML = `${tripBadge}👀 <b>여행 일정 초대장</b>이 도착했습니다.<br>구글 로그인 후 수락하면 일정을 바로 확인할 수 있습니다.`;
       } else {
         msgEl.textContent = "승인된 구글 계정으로 로그인해야 이용할 수 있습니다.";
       }
