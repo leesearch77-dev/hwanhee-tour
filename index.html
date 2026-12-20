@@ -611,6 +611,126 @@
       padding: 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px;
     }
 
+    /* Place Card Drag Handle & Badges (TripNote style) */
+    .drag-handle {
+      width: 32px; height: 36px; display: inline-flex; align-items: center; justify-content: center;
+      color: #b0b8c1; font-size: 16px; letter-spacing: -2px; cursor: grab;
+      touch-action: none; user-select: none; flex-shrink: 0; border-radius: 10px;
+    }
+    .drag-handle:active { cursor: grabbing; background: #f2f4f6; color: var(--primary); }
+    .timeline-row.dragging-row {
+      position: relative; z-index: 60; opacity: 0.94;
+      transform: scale(1.015); transition: transform 0.12s;
+    }
+    .timeline-row.dragging-row .place-item {
+      border-color: var(--primary); box-shadow: 0 10px 26px rgba(59,108,245,0.22);
+      background: #f8faff;
+    }
+    .place-badges-row {
+      display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 7px;
+    }
+    .place-meta-badge {
+      display: inline-flex; align-items: center; gap: 3px;
+      font-size: 11px; font-weight: 700; color: #4e5968;
+      background: #f4f5f7; padding: 3px 8px; border-radius: 999px;
+    }
+    .place-meta-badge.cost { background: #eef3ff; color: var(--primary); }
+    .place-meta-badge.media { background: #f0fdf4; color: #15803d; cursor: pointer; }
+
+    /* Place Detail Bottom Sheet (TripNote style) */
+    .psheet-header {
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+      padding-bottom: 14px; border-bottom: 1px solid #f2f4f6; margin-bottom: 6px;
+    }
+    .psheet-head-actions { display: flex; gap: 6px; flex-shrink: 0; }
+    .psheet-icon-btn {
+      width: 34px; height: 34px; border-radius: 50%; background: #f4f5f7;
+      display: inline-flex; align-items: center; justify-content: center; font-size: 15px;
+    }
+    .psheet-icon-btn:hover { background: #e5e8eb; }
+    .psheet-icon-btn.danger { color: var(--danger); background: #fef2f2; }
+    .psheet-row {
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+      padding: 13px 4px; border-bottom: 1px solid #f2f4f6; cursor: pointer;
+    }
+    .psheet-row:last-of-type { border-bottom: none; }
+    .psheet-row-label {
+      display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700;
+      color: var(--muted); flex-shrink: 0; min-width: 82px;
+    }
+    .psheet-row-val {
+      flex: 1; text-align: right; font-size: 14px; font-weight: 700; color: var(--text);
+      min-width: 0; word-break: break-word;
+    }
+    .psheet-placeholder { color: #b0b8c1; font-weight: 600; }
+    .psheet-inline-editor {
+      background: #f8fafc; border-radius: 14px; padding: 12px; margin: 6px 0 10px;
+      border: 1px solid var(--border);
+    }
+    .psheet-media-strip {
+      display: flex; gap: 8px; overflow-x: auto; padding: 8px 0 4px; scrollbar-width: none;
+    }
+    .psheet-media-strip::-webkit-scrollbar { display: none; }
+    .psheet-media-thumb {
+      width: 68px; height: 68px; border-radius: 12px; border: 1px solid var(--border);
+      object-fit: cover; flex-shrink: 0; cursor: pointer; background: #f8fafc;
+      display: inline-flex; flex-direction: column; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 700; color: var(--text); text-align: center; padding: 4px;
+    }
+    .psheet-media-add {
+      width: 68px; height: 68px; border-radius: 12px; border: 1.5px dashed #cbd5e1;
+      flex-shrink: 0; display: inline-flex; flex-direction: column; align-items: center;
+      justify-content: center; font-size: 11px; font-weight: 700; color: var(--primary);
+      background: #f8faff; cursor: pointer;
+    }
+
+    /* Slide Gallery Viewer (Images & PDF) */
+    .lightbox-backdrop {
+      position: fixed; inset: 0; background: rgba(10,12,16,0.95); z-index: 3000;
+      display: none; flex-direction: column; justify-content: space-between; padding: 0;
+    }
+    .lightbox-backdrop.open { display: flex; }
+    .gallery-topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 16px; color: #fff; flex-shrink: 0;
+    }
+    .gallery-counter { font-size: 14px; font-weight: 800; color: rgba(255,255,255,0.9); }
+    .gallery-top-btn {
+      width: 38px; height: 38px; border-radius: 50%; background: rgba(255,255,255,0.16);
+      color: #fff; font-size: 17px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;
+    }
+    .gallery-stage {
+      flex: 1; min-height: 0; position: relative; display: flex; align-items: center;
+      justify-content: center; padding: 8px 16px; overflow: hidden;
+    }
+    .gallery-nav-btn {
+      position: absolute; top: 50%; transform: translateY(-50%); z-index: 5;
+      width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,0.18);
+      color: #fff; font-size: 22px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;
+    }
+    .gallery-nav-btn.prev { left: 12px; }
+    .gallery-nav-btn.next { right: 12px; }
+    .gallery-pdf-card {
+      background: #fff; color: var(--text); border-radius: 20px; padding: 20px;
+      width: 100%; max-width: 480px; max-height: 72vh; display: flex; flex-direction: column;
+      align-items: center; gap: 12px; text-align: center;
+    }
+    .gallery-pdf-frame {
+      width: 100%; height: 48vh; border: 1px solid var(--border); border-radius: 12px; background: #f8fafc;
+    }
+    .gallery-thumbs {
+      display: flex; gap: 8px; overflow-x: auto; padding: 12px 16px 20px;
+      justify-content: center; flex-shrink: 0; scrollbar-width: none;
+    }
+    .gallery-thumbs::-webkit-scrollbar { display: none; }
+    .gallery-thumb {
+      width: 52px; height: 52px; border-radius: 10px; object-fit: cover; flex-shrink: 0;
+      opacity: 0.55; border: 2px solid transparent; cursor: pointer; background: #1f2937;
+      color: #fff; font-size: 10px; font-weight: 700; display: inline-flex; flex-direction: column;
+      align-items: center; justify-content: center;
+    }
+    .gallery-thumb.active { opacity: 1; border-color: var(--primary); }
+
     /* Dedicated Print View (Full Schedule PDF) */
     #print-view { display: none; }
     @media print {
@@ -1134,8 +1254,8 @@
     </div>
     <div class="form-group"><label>메모</label><textarea id="p-memo" rows="2" placeholder="예약 시간, 꿀팁 등"></textarea></div>
     <div class="form-group">
-      <label>사진 / 이미지 첨부 (최대 4장)</label>
-      <input id="p-photos-input" type="file" accept="image/*" multiple onchange="handlePlacePhotosSelect(event)" />
+      <label>사진 · PDF 첨부 (최대 6개)</label>
+      <input id="p-photos-input" type="file" accept="image/*,application/pdf" multiple onchange="handlePlacePhotosSelect(event)" />
       <div id="p-photos-preview" class="photo-preview-grid"></div>
     </div>
     <div class="form-group">
@@ -1158,6 +1278,7 @@
       <button onclick="closeModal('modal-expense')">✕</button>
     </div>
     <input type="hidden" id="e-id" />
+    <input type="hidden" id="e-place-id" />
     <div class="form-group"><label>지출 일자</label><select id="e-day"></select></div>
     <div class="form-group"><label>내용 *</label><input id="e-title" placeholder="예: 이치란 라멘 저녁" /></div>
     <div class="form-row">
@@ -1256,8 +1377,8 @@
     <div class="form-group"><label>제목 (선택)</label><input id="m-title" placeholder="예: 공항 리무진 탑승 팁" /></div>
     <div class="form-group"><label>메모 내용 *</label><textarea id="m-memo" rows="4" placeholder="일정 사이에 참고할 메모를 입력하세요"></textarea></div>
     <div class="form-group">
-      <label>사진 첨부 (최대 4장)</label>
-      <input id="m-photos-input" type="file" accept="image/*" multiple onchange="handleMemoPhotosSelect(event)" />
+      <label>사진 · PDF 첨부 (최대 6개)</label>
+      <input id="m-photos-input" type="file" accept="image/*,application/pdf" multiple onchange="handleMemoPhotosSelect(event)" />
       <div id="m-photos-preview" class="photo-preview-grid"></div>
     </div>
     <button id="btn-save-memo" class="btn btn-primary" style="width:100%; justify-content:center; padding:12px;" onclick="saveMemo()">메모 저장</button>
@@ -1284,10 +1405,27 @@
   </div>
 </div>
 
-<!-- PHOTO LIGHTBOX -->
+<!-- SLIDE GALLERY VIEWER (Photos & PDF) -->
 <div id="modal-lightbox" class="lightbox-backdrop" onclick="closePhotoLightbox()">
-  <button class="lightbox-close" onclick="closePhotoLightbox()">✕</button>
-  <img id="lightbox-img" class="lightbox-img" src="" alt="확대 이미지" onclick="event.stopPropagation()" />
+  <div class="gallery-topbar" onclick="event.stopPropagation()">
+    <button class="gallery-top-btn" onclick="closePhotoLightbox()">✕</button>
+    <span id="gallery-counter" class="gallery-counter">1 / 1</span>
+    <button id="gallery-delete-btn" class="gallery-top-btn edit-only hidden" title="이 첨부파일 삭제" onclick="deleteCurrentGalleryMedia()">🗑️</button>
+  </div>
+  <div class="gallery-stage" id="gallery-stage" onclick="event.stopPropagation()">
+    <button id="gallery-prev-btn" class="gallery-nav-btn prev hidden" onclick="stepGallery(-1)">‹</button>
+    <div id="gallery-content" style="display:flex; align-items:center; justify-content:center; width:100%; height:100%;"></div>
+    <button id="gallery-next-btn" class="gallery-nav-btn next hidden" onclick="stepGallery(1)">›</button>
+  </div>
+  <div id="gallery-thumbs" class="gallery-thumbs" onclick="event.stopPropagation()"></div>
+</div>
+
+<!-- PLACE DETAIL BOTTOM SHEET (TripNote style) -->
+<div id="modal-place-sheet" class="sheet-backdrop" onclick="closePlaceSheet()">
+  <div class="bottom-sheet" style="max-height:86vh; overflow-y:auto;" onclick="event.stopPropagation()">
+    <div class="bottom-sheet-handle"></div>
+    <div id="psheet-body"></div>
+  </div>
 </div>
 
 <!-- EXPORT BOTTOM SHEET (PDF / EXCEL) -->
@@ -2532,7 +2670,25 @@
     return `${distLabel} · 🚗 ${timeStr} ›`;
   }
 
+  function normalizeMediaItem(item) {
+    if (!item) return null;
+    if (typeof item === "string") {
+      if (item.startsWith("data:application/pdf")) return { type: "pdf", name: "첨부파일.pdf", data: item };
+      return { type: "image", name: "사진.jpg", data: item };
+    }
+    return { type: item.type || "image", name: item.name || (item.type === "pdf" ? "문서.pdf" : "사진.jpg"), data: item.data || "" };
+  }
+
+  function getLinkedExpenses(trip, place) {
+    if (!trip || !place) return [];
+    return (trip.expenses || []).filter(e =>
+      e.placeId === place.id ||
+      (!e.placeId && e.title && place.name && e.title === place.name && e.day === place.day)
+    );
+  }
+
   function renderPlaceCardHtml(p, idx, list, placeNumCounter) {
+    const trip = getCurrentTrip();
     const color = p.day > 0 ? DAY_COLORS[(p.day - 1) % DAY_COLORS.length] : "#3b6cf5";
     const isMemo = !!p.isMemo;
     const isCand = p.day === -1;
@@ -2541,36 +2697,45 @@
     let routeLegHtml = "";
     if (!isMemo && !isCand && nextPlace && p.lat && p.lng) {
       const km = calcDistKm(p.lat, p.lng, nextPlace.lat, nextPlace.lng);
-      const travelMode = km < 1.2 ? "walking" : "driving";
       const dirUrl = buildDirectionsUrl(p, nextPlace, km);
       routeLegHtml = `<div class="route-leg-wrap no-print"><a class="route-leg-pill" href="${dirUrl}" target="_blank" title="길찾기 열기" onclick="event.stopPropagation()">${formatTravelLeg(km)}</a></div>`;
     }
 
-    const photosHtml = Array.isArray(p.photos) && p.photos.length
-      ? `<div class="place-photos" onclick="event.stopPropagation()">${p.photos.map(src => `<img class="place-photo-thumb" src="${src}" alt="사진" onclick="openPhotoLightbox('${src.replace(/'/g, "\\'")}')" />`).join("")}</div>`
-      : "";
+    const mediaList = (Array.isArray(p.photos) ? p.photos : []).map(normalizeMediaItem).filter(Boolean);
+    const linkedExps = getLinkedExpenses(trip, p);
+    const linkedCostKrw = linkedExps.reduce((s, e) => s + toKrw(e, trip), 0);
+
+    const badges = [];
+    if (linkedCostKrw > 0) {
+      badges.push(`<span class="place-meta-badge cost">💰 ${Math.round(linkedCostKrw).toLocaleString()}원</span>`);
+    }
+    if (mediaList.length > 0) {
+      const hasPdf = mediaList.some(m => m.type === "pdf");
+      badges.push(`<span class="place-meta-badge media" onclick="event.stopPropagation(); openMediaViewer('${p.id}', 0)">${hasPdf ? "📎" : "🖼️"} ${mediaList.length}</span>`);
+    }
+    const badgesHtml = badges.length ? `<div class="place-badges-row no-print">${badges.join("")}</div>` : "";
+
+    const dragHandleHtml = `<button type="button" class="drag-handle no-print edit-only" title="길게 눌러 순서 변경" onclick="event.stopPropagation()">⋮⋮</button>`;
 
     if (isMemo) {
       return `
-        <div class="timeline-row">
+        <div class="timeline-row" data-place-id="${p.id}" data-day-id="${p.day}">
           <div class="timeline-rail">
             <span class="memo-num">📝</span>
             ${p.time ? `<span class="place-time">${p.time}</span>` : ""}
             ${idx < list.length - 1 ? `<div class="timeline-connector"></div>` : ""}
           </div>
           <div style="min-width:0;">
-            <div class="place-item memo-card">
-              <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+            <div class="place-item memo-card" onclick="openPlaceSheet('${p.id}')">
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:6px;">
                 <div style="min-width:0; flex:1;">
                   <div class="place-title" style="font-size:14px; color:#92400e;">${p.name || "메모"}</div>
                   ${p.memo ? `<div class="place-memo" style="color:#451a03;">${p.memo}</div>` : ""}
-                  ${photosHtml}
+                  ${badgesHtml}
                 </div>
-                <div class="place-actions-compact no-print edit-only" onclick="event.stopPropagation()">
-                  <button class="icon-btn" title="위로" onclick="movePlace('${p.id}', -1)">▲</button>
-                  <button class="icon-btn" title="아래로" onclick="movePlace('${p.id}', 1)">▼</button>
-                  <button class="icon-btn" title="수정" onclick="openMemoModal('${p.id}')">✎</button>
-                  <button class="icon-btn danger" title="삭제" onclick="deletePlace('${p.id}')">✕</button>
+                <div style="display:flex; align-items:center; gap:2px; flex-shrink:0;" onclick="event.stopPropagation()">
+                  ${isCand ? `<button type="button" class="icon-btn edit-only" title="일정으로 옮기기" onclick="openPlaceSheet('${p.id}', 'day')">📅</button>` : ""}
+                  ${dragHandleHtml}
                 </div>
               </div>
             </div>
@@ -2583,35 +2748,39 @@
     if (p.placeId) gmapUrl += `&query_place_id=${encodeURIComponent(p.placeId)}`;
 
     return `
-      <div class="timeline-row">
+      <div class="timeline-row" data-place-id="${p.id}" data-day-id="${p.day}">
         <div class="timeline-rail">
           ${isCand ? `<span class="cand-num">⭐</span>` : `<span class="place-num" style="background:${color};">${placeNumCounter}</span>`}
           ${p.time ? `<span class="place-time">${p.time}</span>` : ""}
           ${idx < list.length - 1 ? `<div class="timeline-connector"></div>` : ""}
         </div>
         <div style="min-width:0;">
-          <div class="place-item" onclick="focusPlace(${p.lat || 0}, ${p.lng || 0}, '${p.id}')">
-            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+          <div class="place-item" onclick="onPlaceCardTap('${p.id}', ${p.lat || 0}, ${p.lng || 0})">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:6px;">
               <div style="min-width:0; flex:1;">
                 <div class="place-title">${p.name}</div>
                 <div class="place-cat">${p.cat || ""}${p.address ? " · " + p.address : ""}</div>
                 ${p.memo ? `<div class="place-memo">${p.memo}</div>` : ""}
-                ${photosHtml}
-                <div style="margin-top:7px; display:flex; align-items:center; gap:10px; flex-wrap:wrap;" class="no-print">
+                ${badgesHtml}
+                <div style="margin-top:6px; display:flex; align-items:center; gap:10px; flex-wrap:wrap;" class="no-print">
                   <a href="${gmapUrl}" target="_blank" onclick="event.stopPropagation()" style="font-size:12px; color:var(--primary); font-weight:700; text-decoration:none;">⭐ 구글 평점 · 리뷰 ↗</a>
                 </div>
               </div>
-              <div class="place-actions-compact no-print edit-only" onclick="event.stopPropagation()">
-                <button class="icon-btn" title="위로" onclick="movePlace('${p.id}', -1)">▲</button>
-                <button class="icon-btn" title="아래로" onclick="movePlace('${p.id}', 1)">▼</button>
-                <button class="icon-btn" title="수정" onclick="openPlaceModal('${p.id}')">✎</button>
-                <button class="icon-btn danger" title="삭제" onclick="deletePlace('${p.id}')">✕</button>
+              <div style="display:flex; align-items:center; gap:2px; flex-shrink:0;" onclick="event.stopPropagation()">
+                ${isCand ? `<button type="button" class="icon-btn edit-only" title="일정으로 옮기기" onclick="openPlaceSheet('${p.id}', 'day')">📅</button>` : ""}
+                ${dragHandleHtml}
               </div>
             </div>
           </div>
           ${routeLegHtml}
         </div>
       </div>`;
+  }
+
+  function onPlaceCardTap(id, lat, lng) {
+    if (window._justDragged) return;
+    if (lat && lng) focusPlace(lat, lng, id);
+    openPlaceSheet(id);
   }
 
   function renderSchedule(trip) {
@@ -2648,7 +2817,6 @@
     const collapsedTitleEl = document.getElementById("collapsed-trip-title");
     if (collapsedTitleEl) collapsedTitleEl.textContent = trip.title || "";
 
-    // Category summary badges (TripNote style)
     const catIcons = { "관광": "🏛️", "맛집": "🍜", "카페": "☕", "숙소": "🏨", "쇼핑": "🛍️", "이동": "✈️" };
     const summaryPool = currentDay === 0 ? scheduledPlaces : (currentDay === -1 ? candPlaces : (trip.places || []).filter(p => p.day === currentDay));
     const catCounts = {};
@@ -2670,7 +2838,6 @@
 
     const el = document.getElementById("place-list");
     if (currentDay === 0) {
-      // Grouped view by Day 1..N (TripNote style)
       let html = "";
       for (let d = 1; d <= days; d++) {
         const dList = (trip.places || []).filter(p => p.day === d);
@@ -2680,10 +2847,10 @@
           html += `<div class="empty-dashed">일정 없음</div>`;
         } else {
           let cnt = 0;
-          html += dList.map((p, idx) => {
+          html += `<div class="day-drag-list" data-day-list="${d}">` + dList.map((p, idx) => {
             if (!p.isMemo) cnt++;
             return renderPlaceCardHtml(p, idx, dList, cnt);
-          }).join("");
+          }).join("") + `</div>`;
         }
       }
       el.innerHTML = html;
@@ -2693,14 +2860,360 @@
         el.innerHTML = `<div class="empty-dashed">${currentDay === -1 ? "아직 담아둔 후보 장소가 없습니다.<br>우측 하단 + 버튼으로 후보를 추가해 보세요!" : "등록된 일정이 없습니다."}</div>`;
       } else {
         let cnt = 0;
-        el.innerHTML = list.map((p, idx) => {
+        el.innerHTML = `<div class="day-drag-list" data-day-list="${currentDay}">` + list.map((p, idx) => {
           if (!p.isMemo) cnt++;
           return renderPlaceCardHtml(p, idx, list, cnt);
-        }).join("");
+        }).join("") + `</div>`;
       }
     }
+    initScheduleDragAndDrop();
     initMainMap();
     renderMap();
+  }
+
+  /* DRAG & DROP REORDERING (Touch & Mouse) */
+  let scheduleDragBound = false;
+  function initScheduleDragAndDrop() {
+    if (scheduleDragBound) return;
+    const root = document.getElementById("place-list");
+    if (!root) return;
+    scheduleDragBound = true;
+
+    let dragRow = null;
+    let dragList = null;
+    let dragDay = null;
+    let orderChanged = false;
+
+    function startDrag(row) {
+      if (!canEdit() || !row) return;
+      dragList = row.closest(".day-drag-list");
+      if (!dragList) return;
+      dragRow = row;
+      dragDay = parseInt(dragList.dataset.dayList, 10);
+      orderChanged = false;
+      dragRow.classList.add("dragging-row");
+      if (navigator.vibrate) { try { navigator.vibrate(15); } catch {} }
+    }
+
+    function moveDrag(clientY) {
+      if (!dragRow || !dragList) return;
+      const siblings = Array.from(dragList.querySelectorAll(":scope > .timeline-row")).filter(r => r !== dragRow);
+      for (const sib of siblings) {
+        const rect = sib.getBoundingClientRect();
+        const midY = rect.top + rect.height / 2;
+        if (clientY < midY && dragRow.compareDocumentPosition(sib) & Node.DOCUMENT_POSITION_PRECEDING) {
+          dragList.insertBefore(dragRow, sib);
+          orderChanged = true;
+          break;
+        } else if (clientY > midY && dragRow.compareDocumentPosition(sib) & Node.DOCUMENT_POSITION_FOLLOWING) {
+          dragList.insertBefore(dragRow, sib.nextSibling);
+          orderChanged = true;
+          break;
+        }
+      }
+    }
+
+    async function endDrag() {
+      if (!dragRow) return;
+      dragRow.classList.remove("dragging-row");
+      const finishedList = dragList;
+      const finishedDay = dragDay;
+      const didChange = orderChanged;
+      dragRow = null; dragList = null; dragDay = null; orderChanged = false;
+
+      if (didChange && finishedList) {
+        window._justDragged = true;
+        setTimeout(() => { window._justDragged = false; }, 220);
+        const newIds = Array.from(finishedList.querySelectorAll(":scope > .timeline-row")).map(r => r.dataset.placeId);
+        const trip = getCurrentTrip();
+        if (trip) {
+          const dayMap = new Map(trip.places.filter(p => p.day === finishedDay).map(p => [p.id, p]));
+          const reorderedDay = newIds.map(id => dayMap.get(id)).filter(Boolean);
+          const others = trip.places.filter(p => p.day !== finishedDay);
+          trip.places = [...others, ...reorderedDay];
+          renderTripDetail();
+          const saved = await window.upsertLocalTrip(trip, true);
+          if (saved) toast("↕️ 일정 순서가 변경되었습니다!");
+        }
+      }
+    }
+
+    root.addEventListener("touchstart", (e) => {
+      const handle = e.target.closest(".drag-handle");
+      if (!handle) return;
+      e.preventDefault();
+      startDrag(handle.closest(".timeline-row"));
+    }, { passive: false });
+
+    window.addEventListener("touchmove", (e) => {
+      if (!dragRow || !e.touches || !e.touches[0]) return;
+      e.preventDefault();
+      moveDrag(e.touches[0].clientY);
+    }, { passive: false });
+
+    window.addEventListener("touchend", endDrag);
+    window.addEventListener("touchcancel", endDrag);
+
+    root.addEventListener("mousedown", (e) => {
+      const handle = e.target.closest(".drag-handle");
+      if (!handle) return;
+      e.preventDefault();
+      startDrag(handle.closest(".timeline-row"));
+    });
+    window.addEventListener("mousemove", (e) => {
+      if (!dragRow) return;
+      moveDrag(e.clientY);
+    });
+    window.addEventListener("mouseup", endDrag);
+  }
+
+  /* PLACE DETAIL BOTTOM SHEET (TripNote style) */
+  let activeSheetPlaceId = null;
+  let activeSheetInlineMode = null;
+
+  function openPlaceSheet(placeId, inlineMode = null) {
+    activeSheetPlaceId = placeId;
+    activeSheetInlineMode = inlineMode;
+    renderPlaceSheet();
+    document.getElementById("modal-place-sheet").classList.add("open");
+  }
+
+  function closePlaceSheet() {
+    document.getElementById("modal-place-sheet").classList.remove("open");
+    activeSheetPlaceId = null;
+    activeSheetInlineMode = null;
+  }
+
+  function toggleSheetInline(mode) {
+    if (!canEdit()) return;
+    activeSheetInlineMode = (activeSheetInlineMode === mode) ? null : mode;
+    renderPlaceSheet();
+  }
+
+  function renderPlaceSheet() {
+    const trip = getCurrentTrip();
+    const p = trip && (trip.places || []).find(x => x.id === activeSheetPlaceId);
+    if (!trip || !p) return closePlaceSheet();
+
+    const isMemo = !!p.isMemo;
+    const isCand = p.day === -1;
+    const color = p.day > 0 ? DAY_COLORS[(p.day - 1) % DAY_COLORS.length] : "#3b6cf5";
+    const dayLabel = isCand ? "⭐ 후보 (날짜 미정)" : `${p.day}일차 (${formatDayDate(trip.startDate, p.day)})`;
+    const mediaList = (Array.isArray(p.photos) ? p.photos : []).map(normalizeMediaItem).filter(Boolean);
+    const linkedExps = getLinkedExpenses(trip, p);
+    const linkedTotalKrw = linkedExps.reduce((s, e) => s + toKrw(e, trip), 0);
+
+    let dayInlineHtml = "";
+    if (activeSheetInlineMode === "day" && canEdit()) {
+      const days = getDaysCount(trip);
+      const opts = [`<option value="-1" ${p.day === -1 ? "selected" : ""}>⭐ 후보 (날짜 미정)</option>`];
+      for (let d = 1; d <= days; d++) {
+        opts.push(`<option value="${d}" ${p.day === d ? "selected" : ""}>${d}일차 (${formatDayDate(trip.startDate, d)})</option>`);
+      }
+      dayInlineHtml = `
+        <div class="psheet-inline-editor">
+          <div style="font-size:12px; font-weight:700; color:var(--muted); margin-bottom:6px;">📅 날짜 이동</div>
+          <div style="display:flex; gap:8px;">
+            <select id="ps-day-select">${opts.join("")}</select>
+            <button class="btn btn-primary btn-sm" onclick="saveSheetDay()">이동</button>
+          </div>
+        </div>`;
+    }
+
+    let timeInlineHtml = "";
+    if (activeSheetInlineMode === "time" && canEdit()) {
+      timeInlineHtml = `
+        <div class="psheet-inline-editor">
+          <div style="display:flex; gap:8px; align-items:center;">
+            <input id="ps-time-input" type="time" value="${p.time || ""}" />
+            <button class="btn btn-outline btn-sm" onclick="saveSheetTime('')">지우기</button>
+            <button class="btn btn-primary btn-sm" onclick="saveSheetTime(document.getElementById('ps-time-input').value)">저장</button>
+          </div>
+        </div>`;
+    }
+
+    let memoInlineHtml = "";
+    if (activeSheetInlineMode === "memo" && canEdit()) {
+      memoInlineHtml = `
+        <div class="psheet-inline-editor">
+          <textarea id="ps-memo-input" rows="3" placeholder="메모를 입력하세요">${p.memo || ""}</textarea>
+          <div style="display:flex; justify-content:flex-end; gap:6px; margin-top:8px;">
+            <button class="btn btn-outline btn-sm" onclick="toggleSheetInline(null)">취소</button>
+            <button class="btn btn-primary btn-sm" onclick="saveSheetMemo()">저장</button>
+          </div>
+        </div>`;
+    }
+
+    const expSubHtml = linkedExps.length ? `
+      <div style="background:#f8fafc; border-radius:12px; padding:8px 12px; margin:2px 0 8px;">
+        ${linkedExps.map(e => `
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:5px 0; font-size:13px; cursor:${canEdit() ? 'pointer' : 'default'};" onclick="${canEdit() ? `openExpenseModal('${e.id}')` : ''}">
+            <span style="font-weight:700;">${e.title} <span class="muted" style="font-size:11px;">(${e.payer})</span></span>
+            <span style="font-weight:800; color:var(--primary);">${e.amount.toLocaleString()} ${e.currency} ›</span>
+          </div>
+        `).join("")}
+      </div>` : "";
+
+    const mediaStripHtml = `
+      <div class="psheet-media-strip">
+        ${mediaList.map((m, i) => m.type === "pdf"
+          ? `<div class="psheet-media-thumb" onclick="openMediaViewer('${p.id}', ${i})"><span style="font-size:22px;">📄</span><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; width:100%;">${m.name}</span></div>`
+          : `<img class="psheet-media-thumb" src="${m.data}" alt="사진" onclick="openMediaViewer('${p.id}', ${i})" />`
+        ).join("")}
+        ${canEdit() && mediaList.length < 6 ? `
+          <label class="psheet-media-add">
+            <span style="font-size:20px;">＋</span>
+            <span>사진·PDF</span>
+            <input type="file" accept="image/*,application/pdf" multiple class="hidden" onchange="handleSheetMediaAdd(event)" />
+          </label>` : ""}
+      </div>`;
+
+    const searchLabel = [p.name, p.address].filter(Boolean).join(" ");
+    let gmapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(searchLabel)}`;
+    if (p.placeId) gmapUrl += `&query_place_id=${encodeURIComponent(p.placeId)}`;
+
+    document.getElementById("psheet-body").innerHTML = `
+      <div class="psheet-header">
+        <div style="min-width:0; flex:1;">
+          <div style="display:flex; align-items:center; gap:7px;">
+            <span style="font-size:11px; font-weight:800; color:#fff; background:${isMemo ? '#f59e0b' : color}; padding:2px 8px; border-radius:999px;">${dayLabel}</span>
+            ${p.cat ? `<span class="muted" style="font-size:12px; font-weight:700;">${p.cat}</span>` : ""}
+          </div>
+          <h3 style="font-size:19px; font-weight:900; margin-top:6px; letter-spacing:-0.02em;">${p.name || "메모"}</h3>
+          ${p.address ? `<div class="muted" style="font-size:12px; margin-top:2px;">${p.address}</div>` : ""}
+        </div>
+        <div class="psheet-head-actions edit-only">
+          <button type="button" class="psheet-icon-btn" title="날짜 이동" onclick="toggleSheetInline('day')">📅</button>
+          <button type="button" class="psheet-icon-btn" title="상세 수정" onclick="closePlaceSheet(); ${isMemo ? `openMemoModal('${p.id}')` : `openPlaceModal('${p.id}')`}">✎</button>
+          <button type="button" class="psheet-icon-btn danger" title="삭제" onclick="deletePlaceFromSheet('${p.id}')">🗑️</button>
+        </div>
+      </div>
+      ${dayInlineHtml}
+
+      <div class="psheet-row" onclick="toggleSheetInline('time')">
+        <span class="psheet-row-label">⏰ 시간</span>
+        <span class="psheet-row-val">${p.time ? p.time : `<span class="psheet-placeholder">입력하기</span>`}</span>
+      </div>
+      ${timeInlineHtml}
+
+      <div class="psheet-row" onclick="canEdit() && openExpenseModalForPlace('${p.id}')">
+        <span class="psheet-row-label">💰 비용</span>
+        <span class="psheet-row-val">${linkedTotalKrw > 0 ? `<span style="color:var(--primary);">${Math.round(linkedTotalKrw).toLocaleString()}원</span> <span class="muted" style="font-size:12px;">(+ 추가)</span>` : `<span class="psheet-placeholder">입력하기</span>`}</span>
+      </div>
+      ${expSubHtml}
+
+      <div class="psheet-row" onclick="toggleSheetInline('memo')">
+        <span class="psheet-row-label">📝 메모</span>
+        <span class="psheet-row-val" style="white-space:pre-line;">${p.memo ? p.memo : `<span class="psheet-placeholder">입력하기</span>`}</span>
+      </div>
+      ${memoInlineHtml}
+
+      <div style="padding:12px 4px 4px;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span class="psheet-row-label">🖼️ 사진 · PDF</span>
+          <span class="muted" style="font-size:12px; font-weight:700;">${mediaList.length} / 6</span>
+        </div>
+        ${mediaStripHtml}
+      </div>
+
+      ${!isMemo ? `
+        <div style="display:flex; gap:8px; margin-top:14px;">
+          <a href="${gmapUrl}" target="_blank" class="btn btn-outline" style="flex:1; justify-content:center; text-decoration:none;">⭐ 구글 평점 · 리뷰</a>
+          ${p.lat && p.lng ? `<a href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}" target="_blank" class="btn btn-soft" style="flex:1; justify-content:center; text-decoration:none;">🧭 구글 길찾기</a>` : ""}
+        </div>` : ""}
+    `;
+  }
+
+  async function saveSheetDay() {
+    if (!canEdit()) return;
+    const trip = getCurrentTrip();
+    const p = trip && trip.places.find(x => x.id === activeSheetPlaceId);
+    if (!trip || !p) return;
+    p.day = parseInt(document.getElementById("ps-day-select").value, 10);
+    activeSheetInlineMode = null;
+    renderTripDetail();
+    renderPlaceSheet();
+    const saved = await window.upsertLocalTrip(trip, true);
+    if (saved) toast("📅 날짜가 변경되었습니다!");
+  }
+
+  async function saveSheetTime(val) {
+    if (!canEdit()) return;
+    const trip = getCurrentTrip();
+    const p = trip && trip.places.find(x => x.id === activeSheetPlaceId);
+    if (!trip || !p) return;
+    p.time = val || "";
+    activeSheetInlineMode = null;
+    renderTripDetail();
+    renderPlaceSheet();
+    const saved = await window.upsertLocalTrip(trip, true);
+    if (saved) toast(p.time ? `⏰ 시간이 ${p.time}(으)로 저장되었습니다.` : "⏰ 시간이 삭제되었습니다.");
+  }
+
+  async function saveSheetMemo() {
+    if (!canEdit()) return;
+    const trip = getCurrentTrip();
+    const p = trip && trip.places.find(x => x.id === activeSheetPlaceId);
+    if (!trip || !p) return;
+    p.memo = document.getElementById("ps-memo-input").value.trim();
+    activeSheetInlineMode = null;
+    renderTripDetail();
+    renderPlaceSheet();
+    const saved = await window.upsertLocalTrip(trip, true);
+    if (saved) toast("📝 메모가 저장되었습니다!");
+  }
+
+  async function deletePlaceFromSheet(id) {
+    if (!canEdit()) return;
+    if (!confirm("이 일정을 삭제할까요?")) return;
+    closePlaceSheet();
+    await deletePlace(id);
+    toast("🗑️ 일정이 삭제되었습니다.");
+  }
+
+  function fileToMediaAttachment(file) {
+    return new Promise(async (resolve, reject) => {
+      if (file.type === "application/pdf" || (file.name || "").toLowerCase().endsWith(".pdf")) {
+        if (file.size > 380 * 1024) {
+          toast(`⚠️ '${file.name}' PDF가 380KB를 초과해 첨부할 수 없습니다.`, 3500);
+          return resolve(null);
+        }
+        const reader = new FileReader();
+        reader.onload = () => resolve({ type: "pdf", name: file.name || "문서.pdf", data: reader.result });
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      } else {
+        try {
+          const data = await compressImageFile(file);
+          resolve({ type: "image", name: file.name || "사진.jpg", data });
+        } catch (e) { reject(e); }
+      }
+    });
+  }
+
+  async function handleSheetMediaAdd(e) {
+    if (!canEdit()) return;
+    const trip = getCurrentTrip();
+    const p = trip && trip.places.find(x => x.id === activeSheetPlaceId);
+    const files = Array.from(e.target.files || []);
+    if (!trip || !p || !files.length) return;
+    if (!Array.isArray(p.photos)) p.photos = [];
+    const remain = Math.max(0, 6 - p.photos.length);
+    if (remain <= 0) return toast("첨부파일은 최대 6개까지 가능합니다.");
+    toast("파일을 처리하는 중...");
+    let added = 0;
+    for (const f of files.slice(0, remain)) {
+      try {
+        const item = await fileToMediaAttachment(f);
+        if (item) { p.photos.push(item); added++; }
+      } catch {}
+    }
+    if (added > 0) {
+      renderTripDetail();
+      renderPlaceSheet();
+      const saved = await window.upsertLocalTrip(trip, true);
+      if (saved) toast(`📎 ${added}개 파일이 첨부되었습니다!`);
+    }
   }
 
   function selectDay(d) {
@@ -3119,26 +3632,129 @@
 
   async function handlePlacePhotosSelect(e) {
     const files = Array.from(e.target.files || []);
-    const remain = Math.max(0, 4 - draftPlacePhotos.length);
-    if (!files.length || remain <= 0) return remain <= 0 && toast("사진은 최대 4장까지 가능합니다.");
-    toast("사진을 압축하는 중...");
+    const remain = Math.max(0, 6 - draftPlacePhotos.length);
+    if (!files.length || remain <= 0) return remain <= 0 && toast("첨부파일은 최대 6개까지 가능합니다.");
+    toast("파일을 처리하는 중...");
     for (const f of files.slice(0, remain)) {
-      try { draftPlacePhotos.push(await compressImageFile(f)); } catch {}
+      try {
+        const item = await fileToMediaAttachment(f);
+        if (item) draftPlacePhotos.push(item);
+      } catch {}
     }
     renderPlacePhotoPreview();
   }
   function removeDraftPhoto(idx) { draftPlacePhotos.splice(idx, 1); renderPlacePhotoPreview(); }
   function renderPlacePhotoPreview() {
-    document.getElementById("p-photos-preview").innerHTML = draftPlacePhotos.map((src, idx) => `
-      <div class="photo-preview-item"><img src="${src}" /><button type="button" class="photo-remove-btn" onclick="removeDraftPhoto(${idx})">✕</button></div>
-    `).join("");
+    document.getElementById("p-photos-preview").innerHTML = draftPlacePhotos.map((raw, idx) => {
+      const m = normalizeMediaItem(raw);
+      if (!m) return "";
+      const inner = m.type === "pdf"
+        ? `<div style="width:100%; height:100%; border-radius:10px; border:1px solid var(--border); background:#f8fafc; display:flex; flex-direction:column; align-items:center; justify-content:center; font-size:10px; padding:4px; text-align:center;"><span style="font-size:20px;">📄</span><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; width:100%;">${m.name}</span></div>`
+        : `<img src="${m.data}" />`;
+      return `<div class="photo-preview-item">${inner}<button type="button" class="photo-remove-btn" onclick="removeDraftPhoto(${idx})">✕</button></div>`;
+    }).join("");
+  }
+
+  /* SLIDE GALLERY VIEWER (Images + PDF + Swipe + Delete) */
+  let galleryPlaceId = null;
+  let galleryItems = [];
+  let galleryIdx = 0;
+
+  function openMediaViewer(placeId, startIdx = 0) {
+    const trip = getCurrentTrip();
+    const p = trip && (trip.places || []).find(x => x.id === placeId);
+    if (!p) return;
+    galleryPlaceId = placeId;
+    galleryItems = (Array.isArray(p.photos) ? p.photos : []).map(normalizeMediaItem).filter(Boolean);
+    if (!galleryItems.length) return;
+    galleryIdx = Math.max(0, Math.min(startIdx, galleryItems.length - 1));
+    renderGallerySlide();
+    document.getElementById("modal-lightbox").classList.add("open");
   }
 
   function openPhotoLightbox(src) {
-    document.getElementById("lightbox-img").src = src;
+    galleryPlaceId = null;
+    galleryItems = [normalizeMediaItem(src)].filter(Boolean);
+    galleryIdx = 0;
+    renderGallerySlide();
     document.getElementById("modal-lightbox").classList.add("open");
   }
-  function closePhotoLightbox() { document.getElementById("modal-lightbox").classList.remove("open"); }
+
+  function closePhotoLightbox() {
+    document.getElementById("modal-lightbox").classList.remove("open");
+  }
+
+  function stepGallery(dir) {
+    if (!galleryItems.length) return;
+    galleryIdx = (galleryIdx + dir + galleryItems.length) % galleryItems.length;
+    renderGallerySlide();
+  }
+
+  function jumpGallery(idx) {
+    galleryIdx = idx;
+    renderGallerySlide();
+  }
+
+  function renderGallerySlide() {
+    if (!galleryItems.length) return closePhotoLightbox();
+    const cur = galleryItems[galleryIdx];
+    document.getElementById("gallery-counter").textContent = `${galleryIdx + 1} / ${galleryItems.length}`;
+    document.getElementById("gallery-delete-btn").classList.toggle("hidden", !galleryPlaceId || !canEdit());
+    document.getElementById("gallery-prev-btn").classList.toggle("hidden", galleryItems.length <= 1);
+    document.getElementById("gallery-next-btn").classList.toggle("hidden", galleryItems.length <= 1);
+
+    const contentEl = document.getElementById("gallery-content");
+    if (cur.type === "pdf") {
+      contentEl.innerHTML = `
+        <div class="gallery-pdf-card">
+          <div style="font-size:32px;">📄</div>
+          <div style="font-weight:800; font-size:15px; word-break:break-all;">${cur.name}</div>
+          <iframe class="gallery-pdf-frame" src="${cur.data}"></iframe>
+          <a href="${cur.data}" download="${cur.name}" class="btn btn-primary" style="width:100%; justify-content:center; text-decoration:none;">💾 PDF 다운로드 / 열기</a>
+        </div>`;
+    } else {
+      contentEl.innerHTML = `<img class="lightbox-img" src="${cur.data}" alt="첨부 사진" />`;
+    }
+
+    const thumbsEl = document.getElementById("gallery-thumbs");
+    if (galleryItems.length > 1) {
+      thumbsEl.innerHTML = galleryItems.map((m, i) => m.type === "pdf"
+        ? `<div class="gallery-thumb ${i === galleryIdx ? 'active' : ''}" onclick="jumpGallery(${i})"><span style="font-size:18px;">📄</span><span>PDF</span></div>`
+        : `<img class="gallery-thumb ${i === galleryIdx ? 'active' : ''}" src="${m.data}" onclick="jumpGallery(${i})" />`
+      ).join("");
+    } else {
+      thumbsEl.innerHTML = "";
+    }
+  }
+
+  async function deleteCurrentGalleryMedia() {
+    if (!galleryPlaceId || !canEdit()) return;
+    if (!confirm("이 첨부파일을 삭제할까요?")) return;
+    const trip = getCurrentTrip();
+    const p = trip && trip.places.find(x => x.id === galleryPlaceId);
+    if (!trip || !p) return;
+    p.photos.splice(galleryIdx, 1);
+    galleryItems.splice(galleryIdx, 1);
+    if (galleryIdx >= galleryItems.length) galleryIdx = Math.max(0, galleryItems.length - 1);
+    renderTripDetail();
+    if (activeSheetPlaceId === galleryPlaceId) renderPlaceSheet();
+    if (!galleryItems.length) closePhotoLightbox();
+    else renderGallerySlide();
+    const saved = await window.upsertLocalTrip(trip, true);
+    if (saved) toast("🗑️ 첨부파일이 삭제되었습니다.");
+  }
+
+  (function initGallerySwipe() {
+    const stage = document.getElementById("gallery-stage");
+    if (!stage) return;
+    let sx = 0;
+    stage.addEventListener("touchstart", (e) => { if (e.touches && e.touches[0]) sx = e.touches[0].clientX; }, { passive: true });
+    stage.addEventListener("touchend", (e) => {
+      if (!e.changedTouches || !e.changedTouches[0] || galleryItems.length <= 1) return;
+      const dx = e.changedTouches[0].clientX - sx;
+      if (Math.abs(dx) > 45) stepGallery(dx < 0 ? 1 : -1);
+    });
+  })();
 
   async function savePlace() {
     if (!canEdit()) return;
@@ -3177,11 +3793,11 @@
     const trip = getCurrentTrip();
     if (!trip) return;
     const days = getDaysCount(trip);
-    document.getElementById("m-day").innerHTML = Array.from({ length: days }, (_, i) => `<option value="${i+1}">${i+1}일차</option>`).join("");
+    document.getElementById("m-day").innerHTML = [`<option value="-1">⭐ 후보 (날짜 미정)</option>`, ...Array.from({ length: days }, (_, i) => `<option value="${i+1}">${i+1}일차</option>`)].join("");
     const m = editId ? trip.places.find(x => x.id === editId) : null;
     document.getElementById("memo-modal-title").textContent = m ? "📝 일정 메모 수정" : "📝 일정 메모 추가";
     document.getElementById("m-id").value = m ? m.id : "";
-    document.getElementById("m-day").value = m ? m.day : (currentDay > 0 ? currentDay : 1);
+    document.getElementById("m-day").value = m ? m.day : (currentDay === 0 ? 1 : currentDay);
     document.getElementById("m-time").value = m ? (m.time || "") : "";
     document.getElementById("m-title").value = m ? (m.name || "") : "";
     document.getElementById("m-memo").value = m ? (m.memo || "") : "";
@@ -3192,16 +3808,26 @@
   }
   async function handleMemoPhotosSelect(e) {
     const files = Array.from(e.target.files || []);
-    const remain = Math.max(0, 4 - draftMemoPhotos.length);
+    const remain = Math.max(0, 6 - draftMemoPhotos.length);
     if (!files.length || remain <= 0) return;
-    for (const f of files.slice(0, remain)) { try { draftMemoPhotos.push(await compressImageFile(f)); } catch {} }
+    for (const f of files.slice(0, remain)) {
+      try {
+        const item = await fileToMediaAttachment(f);
+        if (item) draftMemoPhotos.push(item);
+      } catch {}
+    }
     renderMemoPhotoPreview();
   }
   function removeMemoDraftPhoto(idx) { draftMemoPhotos.splice(idx, 1); renderMemoPhotoPreview(); }
   function renderMemoPhotoPreview() {
-    document.getElementById("m-photos-preview").innerHTML = draftMemoPhotos.map((src, idx) => `
-      <div class="photo-preview-item"><img src="${src}" /><button type="button" class="photo-remove-btn" onclick="removeMemoDraftPhoto(${idx})">✕</button></div>
-    `).join("");
+    document.getElementById("m-photos-preview").innerHTML = draftMemoPhotos.map((raw, idx) => {
+      const m = normalizeMediaItem(raw);
+      if (!m) return "";
+      const inner = m.type === "pdf"
+        ? `<div style="width:100%; height:100%; border-radius:10px; border:1px solid var(--border); background:#f8fafc; display:flex; flex-direction:column; align-items:center; justify-content:center; font-size:10px; padding:4px; text-align:center;"><span style="font-size:20px;">📄</span><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; width:100%;">${m.name}</span></div>`
+        : `<img src="${m.data}" />`;
+      return `<div class="photo-preview-item">${inner}<button type="button" class="photo-remove-btn" onclick="removeMemoDraftPhoto(${idx})">✕</button></div>`;
+    }).join("");
   }
   async function saveMemo() {
     if (!canEdit()) return;
@@ -3359,6 +3985,27 @@
     }).join("");
   }
 
+  function mapPlaceCatToExpenseCat(placeCat) {
+    if (placeCat === "맛집" || placeCat === "카페") return "식비";
+    if (placeCat === "숙소") return "숙박";
+    if (placeCat === "이동") return "교통";
+    if (placeCat === "쇼핑") return "쇼핑";
+    if (placeCat === "관광") return "관광";
+    return "기타";
+  }
+
+  function openExpenseModalForPlace(placeId) {
+    if (!canEdit()) return;
+    const trip = getCurrentTrip();
+    const p = trip && (trip.places || []).find(x => x.id === placeId);
+    if (!trip || !p) return;
+    openExpenseModal(null);
+    document.getElementById("e-place-id").value = p.id;
+    document.getElementById("e-day").value = p.day > 0 ? p.day : 0;
+    document.getElementById("e-title").value = p.name || "";
+    document.getElementById("e-cat").value = mapPlaceCatToExpenseCat(p.cat);
+  }
+
   function openExpenseModal(editId = null) {
     if (!canEdit()) return;
     const trip = getCurrentTrip();
@@ -3376,6 +4023,7 @@
     document.getElementById("expense-modal-title").textContent = exp ? "지출 수정" : "지출 기록";
     document.getElementById("btn-save-expense").textContent = exp ? "수정 내용 저장" : "지출 저장";
     document.getElementById("e-id").value = exp ? exp.id : "";
+    document.getElementById("e-place-id").value = exp && exp.placeId ? exp.placeId : "";
     document.getElementById("e-day").value = exp ? (typeof exp.day === "number" ? exp.day : 0) : (currentBudgetDay >= 0 ? currentBudgetDay : 1);
     document.getElementById("e-title").value = exp ? (exp.title || "") : "";
     document.getElementById("e-amount").value = exp ? (exp.amount ?? "") : "";
@@ -3392,6 +4040,7 @@
     const amount = parseFloat(document.getElementById("e-amount").value);
     if (!trip || !title || isNaN(amount)) return toast("내용과 금액을 입력하세요.");
     const editId = document.getElementById("e-id").value.trim();
+    const placeId = document.getElementById("e-place-id").value.trim();
     const obj = {
       id: editId || ("e_" + Date.now()),
       day: parseInt(document.getElementById("e-day").value, 10) || 0,
@@ -3400,11 +4049,13 @@
       payer: document.getElementById("e-payer").value,
       cat: document.getElementById("e-cat").value
     };
+    if (placeId) obj.placeId = placeId;
     const idx = trip.expenses.findIndex(x => x.id === obj.id);
     if (idx >= 0) trip.expenses[idx] = obj;
     else trip.expenses.unshift(obj);
     closeModal("modal-expense");
     renderTripDetail();
+    if (activeSheetPlaceId) renderPlaceSheet();
     const saved = await window.upsertLocalTrip(trip, true);
     if (saved) toast(editId ? "☁️ 지출이 수정되었습니다!" : "☁️ 지출이 저장되었습니다!");
   }
