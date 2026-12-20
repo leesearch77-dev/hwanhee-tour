@@ -2112,7 +2112,7 @@
   async function openWeatherDetail() {
     const up = getUpcomingTrip();
     if (!up) return;
-    document.getElementById("modal-weather-detail").classList.add("open");
+    document.getElementById("modal-weather-detail").classList.add("open"); pushOverlayHistory("weather-detail");
     const w = await fetchWeatherForTrip(up);
     const pill = document.getElementById("wd-city-pill");
     const listEl = document.getElementById("wd-list");
@@ -2212,7 +2212,7 @@
     fxDetailCur = curOverride || HOME_FX_LIST[homeFxIdx] || "JPY";
     fxDetailDays = 30;
     document.getElementById("fxd-cur-select").value = fxDetailCur;
-    document.getElementById("modal-fx-detail").classList.add("open");
+    document.getElementById("modal-fx-detail").classList.add("open"); pushOverlayHistory("fx-detail");
     updateFxDetailPeriodUI();
     renderFxDetail();
   }
@@ -2292,12 +2292,14 @@
     }
   }
 
-  function goHome() {
+  function goHome(fromPopstate = false) {
     if (!window.isUserApproved) return;
     closeFabMenu();
     window.currentTripId = null;
     if (window.unsubscribeCurrentCloudTrip) window.unsubscribeCurrentCloudTrip();
-    history.replaceState(null, "", location.pathname);
+    if (!fromPopstate && location.search) {
+      history.replaceState({ hwanhee: "home" }, "", location.pathname);
+    }
     document.body.classList.remove("in-trip-schedule");
     document.getElementById("auth-gate").classList.add("hidden");
     document.getElementById("home-view").classList.remove("hidden");
@@ -2331,7 +2333,7 @@
     window.currentTripId = cleanId;
     currentDay = 0; // Start on 전체 (or Day 1)
     currentBudgetDay = -1;
-    history.replaceState(null, "", "?trip=" + cleanId);
+    if (!location.search.includes("trip=" + cleanId)) { history.pushState({ hwanhee: "trip", id: cleanId }, "", "?trip=" + cleanId); }
     document.getElementById("auth-gate").classList.add("hidden");
     document.getElementById("home-view").classList.add("hidden");
     document.getElementById("home-bottom-nav").classList.add("hidden");
@@ -2491,7 +2493,7 @@
     if (document.getElementById("nt-city-search")) document.getElementById("nt-city-search").value = "";
     setCityRegionTab("overseas");
     renderCityPresets("");
-    document.getElementById("modal-new-trip").classList.add("open");
+    document.getElementById("modal-new-trip").classList.add("open"); pushOverlayHistory("modal");
     fetchLiveRate(true);
   }
 
@@ -2515,7 +2517,7 @@
     document.getElementById("nt-budget").value = trip.budget || 0;
     document.getElementById("nt-rate-hint").textContent = "";
     renderCityPresets(trip.city || detectCityFromTitle(trip.title));
-    document.getElementById("modal-new-trip").classList.add("open");
+    document.getElementById("modal-new-trip").classList.add("open"); pushOverlayHistory("modal");
     fetchLiveRate(false);
   }
 
@@ -2655,14 +2657,14 @@
   function openBookingsModal() {
     const trip = getCurrentTrip();
     if (trip) renderBookings(trip);
-    document.getElementById("modal-bookings-list").classList.add("open");
+    document.getElementById("modal-bookings-list").classList.add("open"); pushOverlayHistory("modal");
   }
 
   function openAdminModal() {
     const base = location.origin + location.pathname;
     document.getElementById("admin-invite-editor").value = `${base}?invite=editor`;
     document.getElementById("admin-invite-viewer").value = `${base}?invite=viewer`;
-    document.getElementById("modal-admin").classList.add("open");
+    document.getElementById("modal-admin").classList.add("open"); pushOverlayHistory("modal");
   }
 
   /* FLOATING + FAB MENU */
@@ -3131,7 +3133,7 @@
     activeSheetPlaceId = placeId;
     activeSheetInlineMode = inlineMode;
     renderPlaceSheet();
-    document.getElementById("modal-place-sheet").classList.add("open");
+    document.getElementById("modal-place-sheet").classList.add("open"); pushOverlayHistory("place-sheet");
   }
 
   function closePlaceSheet() {
@@ -3257,9 +3259,9 @@
       </div>
       ${expSubHtml}
 
-      <div class="psheet-row" onclick="toggleSheetInline('memo')">
+      <div class="psheet-row" style="${p.memo ? 'flex-direction:column; align-items:stretch; gap:8px;' : ''}" onclick="toggleSheetInline('memo')">
         <span class="psheet-row-label">📝 메모</span>
-        <span class="psheet-row-val" style="white-space:pre-line;">${p.memo ? p.memo : `<span class="psheet-placeholder">입력하기</span>`}</span>
+        <span class="psheet-row-val" style="white-space:pre-line; ${p.memo ? 'text-align:left; font-weight:600; line-height:1.55; background:#f8fafc; padding:10px 12px; border-radius:12px;' : ''}">${p.memo ? p.memo : `<span class="psheet-placeholder">입력하기</span>`}</span>
       </div>
       ${memoInlineHtml}
 
@@ -3380,7 +3382,7 @@
       triggerAttachInput(directType);
       return;
     }
-    document.getElementById("modal-attach-sheet").classList.add("open");
+    document.getElementById("modal-attach-sheet").classList.add("open"); pushOverlayHistory("attach-sheet");
   }
 
   function closeAttachSheet() {
@@ -3701,7 +3703,7 @@
     document.getElementById("p-photos-input").value = "";
     renderPlacePhotoPreview();
 
-    document.getElementById("modal-place").classList.add("open");
+    document.getElementById("modal-place").classList.add("open"); pushOverlayHistory("modal");
     setTimeout(() => {
       const defCoord = getTripCoords(trip);
       if (!pickerMap) {
@@ -3926,7 +3928,7 @@
     if (!galleryItems.length) return;
     galleryIdx = Math.max(0, Math.min(startIdx, galleryItems.length - 1));
     renderGallerySlide();
-    document.getElementById("modal-lightbox").classList.add("open");
+    document.getElementById("modal-lightbox").classList.add("open"); pushOverlayHistory("lightbox");
   }
 
   function openPhotoLightbox(src) {
@@ -3934,7 +3936,7 @@
     galleryItems = [normalizeMediaItem(src)].filter(Boolean);
     galleryIdx = 0;
     renderGallerySlide();
-    document.getElementById("modal-lightbox").classList.add("open");
+    document.getElementById("modal-lightbox").classList.add("open"); pushOverlayHistory("lightbox");
   }
 
   function closePhotoLightbox() {
@@ -4064,7 +4066,7 @@
     draftMemoPhotos = m && Array.isArray(m.photos) ? [...m.photos] : [];
     document.getElementById("m-photos-input").value = "";
     renderMemoPhotoPreview();
-    document.getElementById("modal-memo").classList.add("open");
+    document.getElementById("modal-memo").classList.add("open"); pushOverlayHistory("modal");
   }
   async function handleMemoPhotosSelect(e) {
     const files = Array.from(e.target.files || []);
@@ -4299,7 +4301,7 @@
     document.getElementById("e-payer").value = exp ? (exp.payer || (trip.members[0] || "나")) : (trip.members[0] || "나");
     document.getElementById("e-memo").value = exp ? (exp.memo || "") : "";
     selectExpenseCat(exp ? (exp.cat || "식비") : "식비");
-    document.getElementById("modal-expense").classList.add("open");
+    document.getElementById("modal-expense").classList.add("open"); pushOverlayHistory("modal");
   }
 
   async function deleteExpenseFromModal() {
@@ -4376,7 +4378,7 @@
       titleEl.textContent = "📊 엑셀로 가계부 내보내기";
       descEl.textContent = "일차별 지출 내역과 원화 환산 금액을 엑셀(.xlsx) 파일로 내보냅니다.";
     }
-    document.getElementById("modal-export-sheet").classList.add("open");
+    document.getElementById("modal-export-sheet").classList.add("open"); pushOverlayHistory("export-sheet");
   }
 
   function closeExportSheet() {
@@ -4597,7 +4599,7 @@
     draftBookingPhotos = b && Array.isArray(b.photos) ? [...b.photos] : [];
     document.getElementById("bk-photos-input").value = "";
     renderBookingPhotoPreview();
-    document.getElementById("modal-booking").classList.add("open");
+    document.getElementById("modal-booking").classList.add("open"); pushOverlayHistory("modal");
   }
   async function handleBookingPhotosSelect(e) {
     const files = Array.from(e.target.files || []);
@@ -4857,7 +4859,7 @@
       </div>
       ${spotsHtml}
     `;
-    document.getElementById("modal-city-guide").classList.add("open");
+    document.getElementById("modal-city-guide").classList.add("open"); pushOverlayHistory("city-guide");
   }
 
   async function addGuideSpotToCandidate(name, cat, lat, lng) {
@@ -4877,7 +4879,7 @@
     document.getElementById("share-url-editor").value = `${base}?trip=${trip.id}&invite=editor`;
     document.getElementById("share-url-viewer").value = `${base}?trip=${trip.id}&invite=viewer`;
     document.getElementById("share-code").value = trip.id;
-    document.getElementById("modal-share").classList.add("open");
+    document.getElementById("modal-share").classList.add("open"); pushOverlayHistory("modal");
   }
   function copyText(id) {
     const el = document.getElementById(id);
@@ -4885,7 +4887,7 @@
     navigator.clipboard.writeText(el.value);
     toast("복사되었습니다!");
   }
-  function openImportModal() { if (canEdit()) document.getElementById("modal-import").classList.add("open"); }
+  function openImportModal() { if (canEdit()) document.getElementById("modal-import").classList.add("open"); pushOverlayHistory("modal"); }
 
   function importExcelBudget(e) {
     if (!canEdit()) return;
@@ -5121,6 +5123,50 @@
       });
     }, { passive: true });
   }
+
+  function pushOverlayHistory(tag) {
+    try {
+      history.pushState({ hwanhee: "overlay", tag }, "");
+    } catch {}
+  }
+
+  window.addEventListener("popstate", (e) => {
+    if (!window.isUserApproved) return;
+
+    // 1. Close topmost open overlay/modal/sheet first
+    const attachSheet = document.getElementById("modal-attach-sheet");
+    if (attachSheet && attachSheet.classList.contains("open")) { closeAttachSheet(); return; }
+
+    const lightbox = document.getElementById("modal-lightbox");
+    if (lightbox && lightbox.classList.contains("open")) { closePhotoLightbox(); return; }
+
+    const openModals = Array.from(document.querySelectorAll(".modal-backdrop.open"));
+    if (openModals.length) {
+      openModals[openModals.length - 1].classList.remove("open");
+      return;
+    }
+
+    const exportSheet = document.getElementById("modal-export-sheet");
+    if (exportSheet && exportSheet.classList.contains("open")) { closeExportSheet(); return; }
+
+    const placeSheet = document.getElementById("modal-place-sheet");
+    if (placeSheet && placeSheet.classList.contains("open")) { closePlaceSheet(); return; }
+
+    const openDetails = Array.from(document.querySelectorAll(".detail-overlay.open"));
+    if (openDetails.length) {
+      openDetails[openDetails.length - 1].classList.remove("open");
+      return;
+    }
+
+    const fabMenu = document.getElementById("fab-menu");
+    if (fabMenu && fabMenu.classList.contains("open")) { closeFabMenu(); return; }
+
+    // 2. If inside a trip, go back to Home instead of exiting browser
+    if (window.currentTripId) {
+      goHome(true);
+      return;
+    }
+  });
 
   window.startApp = async function() {
     const params = new URLSearchParams(location.search);
