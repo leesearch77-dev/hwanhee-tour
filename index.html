@@ -1086,18 +1086,31 @@
   const SYNCED_KEY = "hwanhee_tour_synced_v1";
 
   const CITY_PRESETS = [
-    { name: "사가", icon: "♨️", cur: "JPY", lat: 33.2635, lng: 130.3008 },
-    { name: "도쿄", icon: "🗼", cur: "JPY", lat: 35.6895, lng: 139.6917 },
-    { name: "오사카", icon: "🏯", cur: "JPY", lat: 34.6937, lng: 135.5023 },
-    { name: "후쿠오카", icon: "🍜", cur: "JPY", lat: 33.5902, lng: 130.4017 },
-    { name: "삿포로", icon: "❄️", cur: "JPY", lat: 43.0618, lng: 141.3545 },
-    { name: "나고야", icon: "🍤", cur: "JPY", lat: 35.1815, lng: 136.9066 },
-    { name: "센다이", icon: "🌿", cur: "JPY", lat: 38.2682, lng: 140.8694 },
-    { name: "하노이", icon: "🇻🇳", cur: "VND", lat: 21.0285, lng: 105.8542 },
-    { name: "방콕", icon: "🇹🇭", cur: "THB", lat: 13.7563, lng: 100.5018 },
-    { name: "시드니", icon: "🇦🇺", cur: "USD", lat: -33.8688, lng: 151.2093 },
-    { name: "제주", icon: "🍊", cur: "KRW", lat: 33.4996, lng: 126.5312 }
+    { name: "사가", sub: "우레시노, 다케오, 아리타", region: "overseas", icon: "♨️", cur: "JPY", lat: 33.2635, lng: 130.3008 },
+    { name: "오사카", sub: "나라, 히메지, 교토", region: "overseas", icon: "🏯", cur: "JPY", lat: 34.6937, lng: 135.5023 },
+    { name: "도쿄", sub: "요코하마, 가마쿠라, 하코네", region: "overseas", icon: "🗼", cur: "JPY", lat: 35.6895, lng: 139.6917 },
+    { name: "후쿠오카", sub: "유후인, 벳푸, 다자이후", region: "overseas", icon: "🍜", cur: "JPY", lat: 33.5902, lng: 130.4017 },
+    { name: "삿포로", sub: "오타루, 비에이, 후라노", region: "overseas", icon: "❄️", cur: "JPY", lat: 43.0618, lng: 141.3545 },
+    { name: "나고야", sub: "이누야마, 다카야마", region: "overseas", icon: "🍤", cur: "JPY", lat: 35.1815, lng: 136.9066 },
+    { name: "센다이", sub: "마쓰시마, 자오", region: "overseas", icon: "🌿", cur: "JPY", lat: 38.2682, lng: 140.8694 },
+    { name: "다카마쓰", sub: "나오시마, 쇼도시마", region: "overseas", icon: "🥢", cur: "JPY", lat: 34.3428, lng: 134.0466 },
+    { name: "가고시마", sub: "사쿠라지마, 이부스키", region: "overseas", icon: "🌋", cur: "JPY", lat: 31.5966, lng: 130.5571 },
+    { name: "하노이", sub: "하롱베이, 닌빈", region: "overseas", icon: "🇻🇳", cur: "VND", lat: 21.0285, lng: 105.8542 },
+    { name: "방콕", sub: "파타야, 아유타야", region: "overseas", icon: "🇹🇭", cur: "THB", lat: 13.7563, lng: 100.5018 },
+    { name: "시드니", sub: "블루마운틴, 본다이", region: "overseas", icon: "🇦🇺", cur: "USD", lat: -33.8688, lng: 151.2093 },
+    { name: "제주", sub: "서귀포, 애월, 성산", region: "domestic", icon: "🍊", cur: "KRW", lat: 33.4996, lng: 126.5312 },
+    { name: "서울", sub: "성수, 종로, 강남", region: "domestic", icon: "🏙️", cur: "KRW", lat: 37.5665, lng: 126.9780 },
+    { name: "부산", sub: "해운대, 광안리, 기장", region: "domestic", icon: "🌊", cur: "KRW", lat: 35.1796, lng: 129.0756 },
+    { name: "강릉", sub: "속초, 양양, 평창", region: "domestic", icon: "🌲", cur: "KRW", lat: 37.7519, lng: 128.8761 },
+    { name: "경주", sub: "황리단길, 불국사", region: "domestic", icon: "🏛️", cur: "KRW", lat: 35.8562, lng: 129.2247 },
+    { name: "여수", sub: "순천, 남해", region: "domestic", icon: "🌉", cur: "KRW", lat: 34.7604, lng: 127.6622 }
   ];
+
+  const HOME_FX_LIST = ["JPY", "USD", "EUR", "THB", "VND"];
+  let homeFxIdx = 0;
+  let cityRegionTab = "overseas";
+  const DOMESTIC_MAP_KEY = "hwanhee_domestic_map_pref";
+  let domesticMapPref = localStorage.getItem(DOMESTIC_MAP_KEY) || "naver";
 
   const DEFAULT_CHECKLIST = [
     { text: "여권", tip: "사진 찍어두기" },
@@ -1338,10 +1351,34 @@
   function switchHomeTab(tab) {
     document.getElementById("home-tab-main").classList.toggle("hidden", tab !== "main");
     document.getElementById("home-tab-fx").classList.toggle("hidden", tab !== "fx");
+    document.getElementById("home-tab-settings").classList.toggle("hidden", tab !== "settings");
     document.querySelectorAll("#home-bottom-nav .bnav-item").forEach(b => {
       b.classList.toggle("active", b.dataset.hnav === tab);
     });
     if (tab === "fx") renderHomeFxCalculator(false);
+    if (tab === "settings") renderDomesticMapPref();
+  }
+
+  function renderDomesticMapPref() {
+    document.querySelectorAll("#domestic-map-pref-grid .map-pref-btn").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.map === domesticMapPref);
+    });
+  }
+
+  function setDomesticMapPref(pref) {
+    domesticMapPref = pref;
+    try { localStorage.setItem(DOMESTIC_MAP_KEY, pref); } catch {}
+    renderDomesticMapPref();
+    const names = { google: "구글맵", naver: "네이버지도", kakao: "카카오맵" };
+    toast(`🗺️ 국내 길찾기 지도가 ${names[pref] || pref}(으)로 설정되었습니다.`);
+  }
+
+  function cycleHomeFxCurrency() {
+    homeFxIdx = (homeFxIdx + 1) % HOME_FX_LIST.length;
+    const cur = HOME_FX_LIST[homeFxIdx];
+    const unit = (cur === "JPY" || cur === "VND") ? 100 : 1;
+    document.getElementById("home-fx-badge").textContent = `${CURRENCY_FLAGS[cur] || "💱"} ${cur} ${unit} ⇄`;
+    renderFxSparkline(cur, unit);
   }
 
   async function renderHomeFxCalculator(force) {
@@ -1416,9 +1453,13 @@
     }
 
     // FX Sparkline Widget
-    const cur = (up && up.currency && up.currency !== "KRW") ? up.currency : "JPY";
+    const upCur = (up && up.currency && HOME_FX_LIST.includes(up.currency)) ? up.currency : "JPY";
+    if (!document.getElementById("home-fx-badge").dataset.userPicked) {
+      homeFxIdx = HOME_FX_LIST.indexOf(upCur);
+    }
+    const cur = HOME_FX_LIST[homeFxIdx] || "JPY";
     const unit = (cur === "JPY" || cur === "VND") ? 100 : 1;
-    document.getElementById("home-fx-badge").textContent = `${CURRENCY_FLAGS[cur] || "💱"} ${cur} ${unit}`;
+    document.getElementById("home-fx-badge").textContent = `${CURRENCY_FLAGS[cur] || "💱"} ${cur} ${unit} ⇄`;
     renderFxSparkline(cur, unit);
   }
 
@@ -1604,12 +1645,36 @@
     if (saved) toast("☁️ 도쿄 샘플 여행이 클라우드에 저장되었습니다!");
   }
 
+  function setCityRegionTab(region) {
+    cityRegionTab = region;
+    document.getElementById("city-tab-overseas").classList.toggle("active", region === "overseas");
+    document.getElementById("city-tab-domestic").classList.toggle("active", region === "domestic");
+    renderCityPresets(document.getElementById("nt-city").value);
+  }
+
   function renderCityPresets(selectedCity = "") {
     const el = document.getElementById("city-presets");
     if (!el) return;
-    el.innerHTML = CITY_PRESETS.map(c => `
-      <button type="button" class="city-chip ${selectedCity === c.name ? "active" : ""}"
-              onclick="selectCityPreset('${c.name}')">${c.icon} ${c.name}</button>
+    const q = (document.getElementById("nt-city-search")?.value || "").trim().toLowerCase();
+    const list = CITY_PRESETS.filter(c => {
+      if (q) return c.name.toLowerCase().includes(q) || (c.sub || "").toLowerCase().includes(q);
+      return c.region === cityRegionTab;
+    });
+    if (!list.length) {
+      el.innerHTML = `<div class="muted" style="text-align:center; padding:14px; font-size:12px;">검색 결과가 없습니다. 아래 여행 제목을 직접 입력해 주세요.</div>`;
+      return;
+    }
+    el.innerHTML = list.map(c => `
+      <button type="button" class="city-row ${selectedCity === c.name ? "active" : ""}" onclick="selectCityPreset('${c.name}')">
+        <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+          <span style="font-size:20px;">${c.icon}</span>
+          <div style="min-width:0;">
+            <div style="font-size:14px; font-weight:800;">${c.name}</div>
+            <div class="muted" style="font-size:11px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${c.sub || ""}</div>
+          </div>
+        </div>
+        <span class="city-radio"></span>
+      </button>
     `).join("");
   }
 
@@ -1644,6 +1709,8 @@
     document.getElementById("nt-rate").value = "9.2";
     document.getElementById("nt-budget").value = "1500000";
     document.getElementById("nt-rate-hint").textContent = "";
+    if (document.getElementById("nt-city-search")) document.getElementById("nt-city-search").value = "";
+    setCityRegionTab("overseas");
     renderCityPresets("");
     document.getElementById("modal-new-trip").classList.add("open");
     fetchLiveRate(true);
@@ -1942,8 +2009,8 @@
     if (!isMemo && !isCand && nextPlace && p.lat && p.lng) {
       const km = calcDistKm(p.lat, p.lng, nextPlace.lat, nextPlace.lng);
       const travelMode = km < 1.2 ? "walking" : "driving";
-      const dirUrl = `https://www.google.com/maps/dir/?api=1&origin=${p.lat},${p.lng}&destination=${nextPlace.lat},${nextPlace.lng}&travelmode=${travelMode}`;
-      routeLegHtml = `<div class="route-leg-wrap no-print"><a class="route-leg-pill" href="${dirUrl}" target="_blank" title="구글맵 길찾기" onclick="event.stopPropagation()">${formatTravelLeg(km)}</a></div>`;
+      const dirUrl = buildDirectionsUrl(p, nextPlace, km);
+      routeLegHtml = `<div class="route-leg-wrap no-print"><a class="route-leg-pill" href="${dirUrl}" target="_blank" title="길찾기 열기" onclick="event.stopPropagation()">${formatTravelLeg(km)}</a></div>`;
     }
 
     const photosHtml = Array.isArray(p.photos) && p.photos.length
@@ -2802,6 +2869,178 @@
     trip.expenses = trip.expenses.filter(e => e.id !== id);
     renderTripDetail();
     await window.upsertLocalTrip(trip, true);
+  }
+
+  function isDomesticCoord(lat, lng) {
+    return lat >= 33.0 && lat <= 38.7 && lng >= 124.5 && lng <= 131.0;
+  }
+
+  function buildDirectionsUrl(p1, p2, km) {
+    const trip = getCurrentTrip();
+    const isDom = (trip && trip.currency === "KRW") || isDomesticCoord(p1.lat, p1.lng);
+    if (isDom && domesticMapPref === "naver") {
+      const mode = km < 1.2 ? "walk" : "car";
+      return `https://map.naver.com/p/directions/${p1.lng},${p1.lat},${encodeURIComponent(p1.name || "출발")}/${p2.lng},${p2.lat},${encodeURIComponent(p2.name || "도착")}/-/${mode}`;
+    }
+    if (isDom && domesticMapPref === "kakao") {
+      return `https://map.kakao.com/link/from/${encodeURIComponent(p1.name || "출발")},${p1.lat},${p1.lng}/to/${encodeURIComponent(p2.name || "도착")},${p2.lat},${p2.lng}`;
+    }
+    const travelMode = km < 1.2 ? "walking" : "driving";
+    return `https://www.google.com/maps/dir/?api=1&origin=${p1.lat},${p1.lng}&destination=${p2.lat},${p2.lng}&travelmode=${travelMode}`;
+  }
+
+  /* EXPORT BOTTOM SHEET & FULL ITINERARY PDF PRINT */
+  let currentExportType = "pdf";
+
+  function openExportSheet(type) {
+    currentExportType = type;
+    const titleEl = document.getElementById("export-sheet-title");
+    const descEl = document.getElementById("export-sheet-desc");
+    if (type === "pdf") {
+      titleEl.textContent = "📄 PDF로 여행 내보내기";
+      descEl.textContent = "전체 일차 일정, 동선, 예약, 가계부 요약을 PDF로 저장하거나 공유합니다.";
+    } else {
+      titleEl.textContent = "📊 엑셀로 가계부 내보내기";
+      descEl.textContent = "일차별 지출 내역과 원화 환산 금액을 엑셀(.xlsx) 파일로 내보냅니다.";
+    }
+    document.getElementById("modal-export-sheet").classList.add("open");
+  }
+
+  function closeExportSheet() {
+    document.getElementById("modal-export-sheet").classList.remove("open");
+  }
+
+  function buildPrintItineraryHtml(trip) {
+    const days = getDaysCount(trip);
+    let html = `
+      <div class="pv-header">
+        <div class="pv-title">✈️ ${trip.title}</div>
+        <div class="pv-meta">${trip.startDate || ""} ~ ${trip.endDate || ""} · 동행: ${(trip.members || []).join(", ")} · 초대코드: ${trip.id}</div>
+      </div>`;
+
+    for (let d = 1; d <= days; d++) {
+      const dList = (trip.places || []).filter(p => p.day === d);
+      html += `<div class="pv-day"><div class="pv-day-title">${d}일차 · ${formatDayDate(trip.startDate, d)}</div>`;
+      if (!dList.length) {
+        html += `<div class="pv-item" style="color:#9ca3af;">등록된 일정이 없습니다.</div>`;
+      } else {
+        let cnt = 0;
+        dList.forEach((p, idx) => {
+          const isMemo = !!p.isMemo;
+          if (!isMemo) cnt++;
+          const nextPlace = !isMemo ? dList.slice(idx + 1).find(x => !x.isMemo && x.lat && x.lng) : null;
+          let legHtml = "";
+          if (!isMemo && nextPlace && p.lat && p.lng) {
+            const km = calcDistKm(p.lat, p.lng, nextPlace.lat, nextPlace.lng);
+            legHtml = `<div class="pv-leg">↓ ${formatTravelLeg(km).replace(" ›", "")}</div>`;
+          }
+          html += `
+            <div class="pv-item">
+              <div class="pv-item-head">
+                <span class="pv-item-name">${isMemo ? "📝 " : cnt + ". "}${p.name || "메모"}</span>
+                <span style="font-size:12px; color:#6b7280; font-weight:700;">${p.time || ""}</span>
+              </div>
+              ${!isMemo ? `<div class="pv-item-sub">${p.cat || ""}${p.address ? " · " + p.address : ""}</div>` : ""}
+              ${p.memo ? `<div class="pv-item-memo">${p.memo}</div>` : ""}
+            </div>${legHtml}`;
+        });
+      }
+      html += `</div>`;
+    }
+
+    const cands = (trip.places || []).filter(p => p.day === -1);
+    if (cands.length) {
+      html += `<div class="pv-day"><div class="pv-day-title">⭐ 후보 장소 (${cands.length}곳)</div>`;
+      cands.forEach(p => {
+        html += `<div class="pv-item"><div class="pv-item-name">• ${p.name}</div>${p.memo ? `<div class="pv-item-memo">${p.memo}</div>` : ""}</div>`;
+      });
+      html += `</div>`;
+    }
+
+    if ((trip.bookings || []).length) {
+      html += `<div class="pv-section-title">🎫 예약 보관함</div>`;
+      trip.bookings.forEach(b => {
+        html += `<div class="pv-item"><div class="pv-item-name">${b.title}</div>${b.code ? `<div class="pv-item-sub">예약번호: ${b.code}</div>` : ""}${b.memo ? `<div class="pv-item-memo">${b.memo}</div>` : ""}</div>`;
+      });
+    }
+
+    const totalKrw = (trip.expenses || []).reduce((s, e) => s + toKrw(e, trip), 0);
+    if ((trip.expenses || []).length) {
+      html += `<div class="pv-section-title">💰 가계부 요약 (총 ${Math.round(totalKrw).toLocaleString()}원)</div>`;
+      trip.expenses.forEach(e => {
+        const dLabel = (typeof e.day === "number" && e.day > 0) ? `${e.day}일차` : "여행 준비";
+        html += `<div class="pv-item"><div class="pv-item-head"><span>[${dLabel}] ${e.title} (${e.payer})</span><strong>${e.amount.toLocaleString()} ${e.currency} (≈ ${Math.round(toKrw(e, trip)).toLocaleString()}원)</strong></div></div>`;
+      });
+    }
+    return html;
+  }
+
+  function exportTripPdfFull() {
+    const trip = getCurrentTrip();
+    if (!trip) return;
+    document.getElementById("print-view").innerHTML = buildPrintItineraryHtml(trip);
+    setTimeout(() => window.print(), 120);
+  }
+
+  async function runExportAction(mode) {
+    closeExportSheet();
+    const trip = getCurrentTrip();
+    if (!trip) return;
+
+    if (currentExportType === "pdf") {
+      if (mode === "share") {
+        // Share full itinerary text or open PDF print
+        const days = getDaysCount(trip);
+        let text = `✈️ ${trip.title} (${trip.startDate} ~ ${trip.endDate})
+
+`;
+        for (let d = 1; d <= days; d++) {
+          const dList = (trip.places || []).filter(p => p.day === d);
+          text += `[${d}일차 ${formatDayDate(trip.startDate, d)}]
+`;
+          dList.forEach((p, idx) => { text += `${p.time ? p.time + " " : ""}${p.name}
+`; });
+          text += `
+`;
+        }
+        if (navigator.share) {
+          try { await navigator.share({ title: trip.title, text, url: location.href }); return; } catch {}
+        }
+        exportTripPdfFull();
+      } else {
+        exportTripPdfFull();
+      }
+      return;
+    }
+
+    // Excel export (share or save)
+    const rows = (trip.expenses || []).map(e => ({
+      "일자": (typeof e.day === "number" && e.day > 0) ? `${e.day}일차` : "여행 준비",
+      "카테고리": e.cat || "기타",
+      "내용": e.title || "",
+      "결제자": e.payer || "",
+      "현지금액": e.amount || 0,
+      "통화": e.currency || trip.currency,
+      "원화환산(원)": Math.round(toKrw(e, trip))
+    }));
+    if (!rows.length) return toast("내보낼 지출 내역이 없습니다.");
+    const ws = XLSX.utils.json_to_sheet(rows);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "가계부");
+    const filename = `${trip.title}_가계부.xlsx`;
+
+    if (mode === "share" && navigator.share && navigator.canShare) {
+      try {
+        const wbout = XLSX.write(wb, { bookType: "xlsx", type: "array" });
+        const file = new File([wbout], filename, { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+        if (navigator.canShare({ files: [file] })) {
+          await navigator.share({ title: filename, files: [file] });
+          return;
+        }
+      } catch {}
+    }
+    XLSX.writeFile(wb, filename);
+    toast("📊 가계부 엑셀 파일이 저장되었습니다!");
   }
 
   function exportBudgetExcel() {
