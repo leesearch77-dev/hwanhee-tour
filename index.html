@@ -786,6 +786,24 @@
     }
     .map-pin-wrap.active .map-pin-label { display: block; }
 
+    /* Attachment Picker Sheet (Photo Gallery vs PDF File) */
+    .attach-opt-btn {
+      width: 100%; padding: 15px 14px; border-radius: 14px; background: #fff;
+      display: flex; align-items: center; gap: 12px; font-size: 15px; font-weight: 700;
+      color: var(--text); text-align: left; transition: background 0.12s;
+    }
+    .attach-opt-btn:hover, .attach-opt-btn:active { background: #f4f5f7; }
+    .attach-opt-ic {
+      width: 36px; height: 36px; border-radius: 10px; background: #f4f5f7;
+      display: inline-flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0;
+    }
+    .gallery-thumb-add {
+      width: 52px; height: 52px; border-radius: 10px; flex-shrink: 0;
+      border: 1.5px dashed rgba(255,255,255,0.45); background: rgba(255,255,255,0.1);
+      color: #fff; font-size: 22px; font-weight: 400;
+      display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+    }
+
     /* Dedicated Print View (Full Schedule PDF) */
     #print-view { display: none; }
     @media print {
@@ -1312,7 +1330,11 @@
     <div class="form-group"><label>메모</label><textarea id="p-memo" rows="2" placeholder="예약 시간, 꿀팁 등"></textarea></div>
     <div class="form-group">
       <label>사진 · PDF 첨부 (최대 6개)</label>
-      <input id="p-photos-input" type="file" accept="image/*,application/pdf" multiple onchange="handlePlacePhotosSelect(event)" />
+      <div style="display:flex; gap:8px;">
+        <button type="button" class="btn btn-outline" style="flex:1; justify-content:center;" onclick="openAttachSheet('place-modal', 'photo')">🖼️ 사진 보관함</button>
+        <button type="button" class="btn btn-outline" style="flex:1; justify-content:center;" onclick="openAttachSheet('place-modal', 'pdf')">📄 PDF 파일</button>
+      </div>
+      <input id="p-photos-input" type="file" accept="image/*" multiple class="hidden" onchange="handlePlacePhotosSelect(event)" />
       <div id="p-photos-preview" class="photo-preview-grid"></div>
     </div>
     <div class="form-group">
@@ -1442,7 +1464,11 @@
     <div class="form-group"><label>메모 내용 *</label><textarea id="m-memo" rows="4" placeholder="일정 사이에 참고할 메모를 입력하세요"></textarea></div>
     <div class="form-group">
       <label>사진 · PDF 첨부 (최대 6개)</label>
-      <input id="m-photos-input" type="file" accept="image/*,application/pdf" multiple onchange="handleMemoPhotosSelect(event)" />
+      <div style="display:flex; gap:8px;">
+        <button type="button" class="btn btn-outline" style="flex:1; justify-content:center;" onclick="openAttachSheet('memo-modal', 'photo')">🖼️ 사진 보관함</button>
+        <button type="button" class="btn btn-outline" style="flex:1; justify-content:center;" onclick="openAttachSheet('memo-modal', 'pdf')">📄 PDF 파일</button>
+      </div>
+      <input id="m-photos-input" type="file" accept="image/*" multiple class="hidden" onchange="handleMemoPhotosSelect(event)" />
       <div id="m-photos-preview" class="photo-preview-grid"></div>
     </div>
     <button id="btn-save-memo" class="btn btn-primary" style="width:100%; justify-content:center; padding:12px;" onclick="saveMemo()">메모 저장</button>
@@ -1489,6 +1515,24 @@
   <div class="bottom-sheet" style="max-height:86vh; overflow-y:auto;" onclick="event.stopPropagation()">
     <div class="bottom-sheet-handle"></div>
     <div id="psheet-body"></div>
+  </div>
+</div>
+
+<!-- ATTACHMENT PICKER BOTTOM SHEET (사진 보관함 / PDF 파일 분리) -->
+<div id="modal-attach-sheet" class="sheet-backdrop" style="z-index:3100;" onclick="closeAttachSheet()">
+  <div class="bottom-sheet" onclick="event.stopPropagation()">
+    <div class="bottom-sheet-handle"></div>
+    <h3 style="font-size:17px; font-weight:900; margin-bottom:10px; padding:0 4px;">첨부파일 추가</h3>
+    <button type="button" class="attach-opt-btn" onclick="triggerAttachInput('photo')">
+      <span class="attach-opt-ic">🖼️</span>
+      <span>사진 보관함</span>
+    </button>
+    <button type="button" class="attach-opt-btn" onclick="triggerAttachInput('pdf')">
+      <span class="attach-opt-ic">📄</span>
+      <span>PDF 파일</span>
+    </button>
+    <input id="global-photo-input" type="file" accept="image/*" multiple class="hidden" onchange="handleGlobalAttachChange(event)" />
+    <input id="global-pdf-input" type="file" accept="application/pdf" multiple class="hidden" onchange="handleGlobalAttachChange(event)" />
   </div>
 </div>
 
@@ -3173,11 +3217,10 @@
           : `<img class="psheet-media-thumb" src="${m.data}" alt="사진" onclick="openMediaViewer('${p.id}', ${i})" />`
         ).join("")}
         ${canEdit() && mediaList.length < 6 ? `
-          <label class="psheet-media-add">
+          <button type="button" class="psheet-media-add" onclick="openAttachSheet('sheet')">
             <span style="font-size:20px;">＋</span>
             <span>사진·PDF</span>
-            <input type="file" accept="image/*,application/pdf" multiple class="hidden" onchange="handleSheetMediaAdd(event)" />
-          </label>` : ""}
+          </button>` : ""}
       </div>`;
 
     const searchLabel = [p.name, p.address].filter(Boolean).join(" ");
@@ -3325,6 +3368,65 @@
       renderPlaceSheet();
       const saved = await window.upsertLocalTrip(trip, true);
       if (saved) toast(`📎 ${added}개 파일이 첨부되었습니다!`);
+    }
+  }
+
+  let attachTargetContext = "sheet"; // 'sheet' | 'gallery' | 'place-modal' | 'memo-modal'
+
+  function openAttachSheet(context = "sheet", directType = null) {
+    if (!canEdit()) return;
+    attachTargetContext = context;
+    if (directType === "photo" || directType === "pdf") {
+      triggerAttachInput(directType);
+      return;
+    }
+    document.getElementById("modal-attach-sheet").classList.add("open");
+  }
+
+  function closeAttachSheet() {
+    document.getElementById("modal-attach-sheet").classList.remove("open");
+  }
+
+  function triggerAttachInput(kind) {
+    closeAttachSheet();
+    const input = document.getElementById(kind === "pdf" ? "global-pdf-input" : "global-photo-input");
+    if (!input) return;
+    input.value = "";
+    input.click();
+  }
+
+  async function handleGlobalAttachChange(e) {
+    if (attachTargetContext === "place-modal") {
+      await handlePlacePhotosSelect(e);
+    } else if (attachTargetContext === "memo-modal") {
+      await handleMemoPhotosSelect(e);
+    } else if (attachTargetContext === "gallery") {
+      const trip = getCurrentTrip();
+      const p = trip && (trip.places || []).find(x => x.id === galleryPlaceId);
+      const files = Array.from(e.target.files || []);
+      if (!trip || !p || !files.length) return;
+      if (!Array.isArray(p.photos)) p.photos = [];
+      const remain = Math.max(0, 6 - p.photos.length);
+      if (remain <= 0) return toast("첨부파일은 최대 6개까지 가능합니다.");
+      toast("파일을 처리하는 중...");
+      let added = 0;
+      for (const f of files.slice(0, remain)) {
+        try {
+          const item = await fileToMediaAttachment(f);
+          if (item) { p.photos.push(item); added++; }
+        } catch {}
+      }
+      if (added > 0) {
+        galleryItems = p.photos.map(normalizeMediaItem).filter(Boolean);
+        galleryIdx = galleryItems.length - 1;
+        renderTripDetail();
+        if (activeSheetPlaceId === galleryPlaceId) renderPlaceSheet();
+        renderGallerySlide();
+        const saved = await window.upsertLocalTrip(trip, true);
+        if (saved) toast(`📎 ${added}개 파일이 첨부되었습니다!`);
+      }
+    } else {
+      await handleSheetMediaAdd(e);
     }
   }
 
@@ -3872,8 +3974,11 @@
     }
 
     const thumbsEl = document.getElementById("gallery-thumbs");
-    if (galleryItems.length > 1) {
-      thumbsEl.innerHTML = galleryItems.map((m, i) => m.type === "pdf"
+    const addBtnHtml = (galleryPlaceId && canEdit() && galleryItems.length < 6)
+      ? `<button type="button" class="gallery-thumb-add" title="첨부파일 추가" onclick="openAttachSheet('gallery')">＋</button>`
+      : "";
+    if (galleryItems.length > 1 || addBtnHtml) {
+      thumbsEl.innerHTML = addBtnHtml + galleryItems.map((m, i) => m.type === "pdf"
         ? `<div class="gallery-thumb ${i === galleryIdx ? 'active' : ''}" onclick="jumpGallery(${i})"><span style="font-size:18px;">📄</span><span>PDF</span></div>`
         : `<img class="gallery-thumb ${i === galleryIdx ? 'active' : ''}" src="${m.data}" onclick="jumpGallery(${i})" />`
       ).join("");
