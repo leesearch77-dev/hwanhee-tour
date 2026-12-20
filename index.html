@@ -455,11 +455,80 @@
       max-width: 90vw; text-align: center; box-shadow: 0 4px 12px rgba(0,0,0,0.2);
     }
 
+    /* Export Bottom Sheet & City Picker & App Settings */
+    .sheet-backdrop {
+      position: fixed; inset: 0; background: rgba(17,24,39,0.45); z-index: 1100;
+      display: none; align-items: flex-end; justify-content: center;
+    }
+    .sheet-backdrop.open { display: flex; }
+    .bottom-sheet {
+      background: #fff; width: 100%; max-width: 520px;
+      border-radius: 24px 24px 0 0; padding: 14px 20px 28px;
+      box-shadow: 0 -8px 30px rgba(17,24,39,0.16);
+    }
+    .bottom-sheet-handle { width: 40px; height: 4px; border-radius: 999px; background: #d1d5db; margin: 0 auto 14px; }
+    .sheet-action-btn {
+      width: 100%; padding: 14px 16px; border-radius: 14px; font-size: 15px; font-weight: 800;
+      display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 10px;
+    }
+    .seg-tabs {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
+      background: #f2f4f6; padding: 4px; border-radius: 12px; margin-bottom: 10px;
+    }
+    .seg-tab {
+      padding: 8px 10px; border-radius: 9px; font-size: 13px; font-weight: 700; color: var(--muted);
+    }
+    .seg-tab.active { background: #fff; color: var(--text); box-shadow: 0 1px 4px rgba(17,24,39,0.08); }
+    .city-list-box {
+      max-height: 185px; overflow-y: auto; border: 1px solid var(--border);
+      border-radius: 14px; padding: 4px; background: #fff;
+    }
+    .city-row {
+      width: 100%; padding: 9px 10px; border-radius: 10px; display: flex; align-items: center;
+      justify-content: space-between; text-align: left; transition: background 0.12s;
+    }
+    .city-row:hover { background: #f8fafc; }
+    .city-row.active { background: var(--primary-soft); }
+    .city-radio {
+      width: 18px; height: 18px; border-radius: 50%; border: 2px solid #cbd5e1; flex-shrink: 0;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .city-row.active .city-radio { border-color: var(--primary); }
+    .city-row.active .city-radio::after {
+      content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--primary);
+    }
+    .fx-switch-btn {
+      display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 800;
+      color: var(--primary); background: var(--primary-soft); padding: 5px 11px; border-radius: 999px;
+      cursor: pointer; border: 1px solid #d7e3fe;
+    }
+    .map-pref-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+    .map-pref-btn {
+      padding: 12px 8px; border-radius: 14px; border: 1.5px solid var(--border);
+      background: #fff; font-size: 13px; font-weight: 700; color: var(--muted);
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+    }
+    .map-pref-btn.active { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); }
+
+    /* Dedicated Print View (Full Schedule PDF) */
+    #print-view { display: none; }
     @media print {
-      header, .bottom-nav-wrap, .fab-wrap, .map-panel, .no-print, .day-pills { display: none !important; }
-      body { background: #fff; padding: 0; }
-      .card, .schedule-sheet { border: none; box-shadow: none; padding: 0; margin: 0; width: 100%; }
-      .schedule-layout { display: block; }
+      body { background: #fff !important; padding: 0 !important; margin: 0 !important; }
+      body > *:not(#print-view) { display: none !important; }
+      #print-view { display: block !important; color: #111827; padding: 8px 4px; }
+      .pv-header { border-bottom: 2px solid #191f28; padding-bottom: 12px; margin-bottom: 16px; }
+      .pv-title { font-size: 22px; font-weight: 900; margin-bottom: 4px; }
+      .pv-meta { font-size: 13px; color: #4b5563; }
+      .pv-day { margin-bottom: 18px; break-inside: avoid-page; }
+      .pv-day-title { font-size: 15px; font-weight: 800; background: #f3f4f6; padding: 7px 12px; border-radius: 8px; margin-bottom: 10px; border-left: 4px solid #3b6cf5; }
+      .pv-item { padding: 8px 10px; border-bottom: 1px solid #e5e7eb; break-inside: avoid; }
+      .pv-item:last-child { border-bottom: none; }
+      .pv-item-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+      .pv-item-name { font-weight: 800; font-size: 14px; }
+      .pv-item-sub { font-size: 11px; color: #6b7280; margin-top: 2px; }
+      .pv-item-memo { font-size: 12px; color: #374151; margin-top: 4px; white-space: pre-line; }
+      .pv-leg { font-size: 11px; color: #3b6cf5; font-weight: 700; margin: 4px 0 2px 12px; }
+      .pv-section-title { font-size: 15px; font-weight: 800; margin: 18px 0 8px; padding-bottom: 4px; border-bottom: 1px solid #d1d5db; }
     }
   </style>
 </head>
@@ -519,7 +588,7 @@
     <div id="home-fx-card" class="card">
       <div class="section-card-title">
         <span>환율</span>
-        <span id="home-fx-badge" class="fx-cur-badge">🇯🇵 JPY 100</span>
+        <button type="button" id="home-fx-badge" class="fx-switch-btn" title="클릭해서 통화 전환" onclick="cycleHomeFxCurrency()">🇯🇵 JPY 100 ⇄</button>
       </div>
       <div class="fx-body">
         <div id="home-fx-chart" class="fx-chart-wrap"></div>
@@ -576,6 +645,30 @@
       </div>
     </div>
   </div>
+
+  <!-- Home App Settings Sub-tab -->
+  <div class="home-stack hidden" id="home-tab-settings">
+    <div class="card">
+      <div class="section-card-title" style="margin-bottom:4px;"><span>🗺️ 국내 길찾기 지도 선택</span></div>
+      <p class="muted" style="font-size:12px;">국내 여행(제주·서울·부산 등)에서 길찾기를 누를 때 연결할 지도 앱을 선택하세요.</p>
+      <div class="map-pref-grid" id="domestic-map-pref-grid">
+        <button type="button" class="map-pref-btn" data-map="google" onclick="setDomesticMapPref('google')">
+          <span style="font-size:20px;">🗺️</span><span>구글맵</span>
+        </button>
+        <button type="button" class="map-pref-btn" data-map="naver" onclick="setDomesticMapPref('naver')">
+          <span style="font-size:20px;">🟢</span><span>네이버지도</span>
+        </button>
+        <button type="button" class="map-pref-btn" data-map="kakao" onclick="setDomesticMapPref('kakao')">
+          <span style="font-size:20px;">🟡</span><span>카카오맵</span>
+        </button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="section-card-title" style="margin-bottom:6px;"><span>🔑 초대 코드로 여행 입장</span></div>
+      <p class="muted" style="font-size:12px; margin-bottom:10px;">공유받은 6자리 초대 코드가 있다면 바로 입장할 수 있습니다.</p>
+      <button class="btn btn-outline" style="width:100%; justify-content:center;" onclick="joinByCodePrompt()">초대코드 입력하기</button>
+    </div>
+  </div>
 </main>
 
 <!-- HOME FLOATING BOTTOM NAV -->
@@ -587,8 +680,8 @@
     <button class="bnav-item" data-hnav="fx" onclick="switchHomeTab('fx')">
       <span class="bnav-ic">💲</span><span>환율</span>
     </button>
-    <button class="bnav-item" onclick="joinByCodePrompt()">
-      <span class="bnav-ic">🔑</span><span>초대입장</span>
+    <button class="bnav-item" data-hnav="settings" onclick="switchHomeTab('settings')">
+      <span class="bnav-ic">⚙️</span><span>설정</span>
     </button>
   </div>
 </div>
@@ -746,11 +839,11 @@
       </div>
 
       <div class="settings-group">
-        <button class="settings-row" onclick="window.print()">
+        <button class="settings-row" onclick="openExportSheet('pdf')">
           <span>📄 PDF로 여행 내보내기</span>
           <span class="settings-arrow">›</span>
         </button>
-        <button class="settings-row" onclick="exportBudgetExcel()">
+        <button class="settings-row" onclick="openExportSheet('excel')">
           <span>📊 엑셀로 가계부 내보내기</span>
           <span class="settings-arrow">›</span>
         </button>
@@ -822,7 +915,12 @@
     <input type="hidden" id="nt-lng" />
     <div class="form-group">
       <label>어디로 떠나시나요? (도시 선택 시 통화·날씨·지도 자동 연동)</label>
-      <div id="city-presets" class="city-presets"></div>
+      <input id="nt-city-search" placeholder="🔍 국가/도시명으로 검색 (예: 사가, 오사카, 제주)" style="margin-bottom:8px; padding:9px 12px; font-size:13px;" oninput="renderCityPresets(document.getElementById('nt-city').value)" />
+      <div class="seg-tabs">
+        <button type="button" class="seg-tab active" id="city-tab-overseas" onclick="setCityRegionTab('overseas')">해외</button>
+        <button type="button" class="seg-tab" id="city-tab-domestic" onclick="setCityRegionTab('domestic')">국내</button>
+      </div>
+      <div id="city-presets" class="city-list-box"></div>
     </div>
     <div class="form-group"><label>여행 제목 *</label><input id="nt-title" placeholder="예: 사가 4박 5일 온천 여행" /></div>
     <div class="form-row">
@@ -1075,6 +1173,20 @@
   <button class="lightbox-close" onclick="closePhotoLightbox()">✕</button>
   <img id="lightbox-img" class="lightbox-img" src="" alt="확대 이미지" onclick="event.stopPropagation()" />
 </div>
+
+<!-- EXPORT BOTTOM SHEET (PDF / EXCEL) -->
+<div id="modal-export-sheet" class="sheet-backdrop" onclick="closeExportSheet()">
+  <div class="bottom-sheet" onclick="event.stopPropagation()">
+    <div class="bottom-sheet-handle"></div>
+    <h3 id="export-sheet-title" style="font-size:18px; font-weight:900; margin-bottom:4px;">내보내기</h3>
+    <p id="export-sheet-desc" class="muted" style="font-size:13px; margin-bottom:10px;"></p>
+    <button class="sheet-action-btn btn-primary" onclick="runExportAction('share')">📤 공유하기</button>
+    <button class="sheet-action-btn btn-outline" onclick="runExportAction('save')">💾 파일로 저장하기</button>
+  </div>
+</div>
+
+<!-- DEDICATED FULL-ITINERARY PRINT CONTAINER -->
+<div id="print-view"></div>
 
 <div id="toast" class="toast"></div>
 
