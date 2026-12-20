@@ -208,7 +208,23 @@
     }
 
     /* TripNote Day / Filter Pills with Color Dots */
-    .day-pills { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 14px; padding-bottom: 4px; scrollbar-width: none; }
+    .day-pills {
+      display: flex; gap: 6px; overflow-x: auto; margin-bottom: 14px; padding: 6px 0;
+      scrollbar-width: none; position: sticky; top: 56px; z-index: 30;
+      background: rgba(255,255,255,0.96); backdrop-filter: blur(8px);
+    }
+    #tab-budget .day-pills { background: rgba(244,245,247,0.96); }
+    .day-pill.spy-active { background: #edf0f5; color: var(--text); }
+    .budget-day-summary {
+      display: flex; flex-direction: column; gap: 12px; width: 100%;
+    }
+    .budget-day-summary-top {
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .budget-day-summary-foot {
+      display: flex; justify-content: space-between; align-items: center;
+      padding-top: 10px; border-top: 1px solid #f2f4f6; font-size: 13px;
+    }
     .day-pills::-webkit-scrollbar { display: none; }
     .day-pill {
       padding: 7px 13px; border-radius: 999px; font-size: 13px; font-weight: 700;
@@ -622,8 +638,8 @@
   <section id="tab-budget" class="hidden" style="max-width:760px; margin:0 auto; padding-top:6px;">
     <div class="day-pills" id="budget-day-pills"></div>
 
-    <div class="card budget-banner" onclick="canEdit() && openEditTripModal()">
-      <div style="display:flex; align-items:center; gap:12px; flex:1; min-width:0;">
+    <div class="card budget-banner" id="budget-summary-card" onclick="canEdit() && openEditTripModal()">
+      <div id="budget-summary-all" style="display:flex; align-items:center; gap:12px; flex:1; min-width:0;">
         <div style="width:46px; height:46px; border-radius:14px; background:var(--primary-soft); display:flex; align-items:center; justify-content:center; font-size:24px; flex-shrink:0;">💰</div>
         <div style="min-width:0; flex:1;">
           <div style="display:flex; justify-content:space-between; align-items:baseline; gap:8px; flex-wrap:wrap;">
@@ -636,8 +652,21 @@
             <span id="b-per-person" class="muted" style="font-size:11px; font-weight:700;"></span>
           </div>
         </div>
+        <span class="settings-arrow">›</span>
       </div>
-      <span class="settings-arrow">›</span>
+      <div id="budget-summary-day" class="budget-day-summary hidden">
+        <div class="budget-day-summary-top">
+          <div>
+            <div id="b-day-title" class="muted" style="font-size:13px; font-weight:700;">1일차 · 쓴 돈</div>
+            <div id="b-day-amount" style="font-size:24px; font-weight:900; margin-top:2px; letter-spacing:-0.02em;">0원</div>
+          </div>
+          <span class="settings-arrow" style="font-size:20px;">›</span>
+        </div>
+        <div class="budget-day-summary-foot">
+          <span class="muted" style="font-weight:600;">총 지출</span>
+          <strong id="b-day-total-all" style="font-size:14px;">0원</strong>
+        </div>
+      </div>
     </div>
 
     <div class="card" style="margin-bottom:14px;">
@@ -1993,7 +2022,7 @@
     ];
     for (let d = 1; d <= days; d++) {
       const color = DAY_COLORS[(d - 1) % DAY_COLORS.length];
-      pills.push(`<button class="day-pill ${currentDay===d?'active':''}" onclick="selectDay(${d})"><span class="dot-ind" style="background:${color};"></span>${formatShortDate(trip.startDate, d)}</button>`);
+      pills.push(`<button class="day-pill ${currentDay===d?'active':''}" data-day-pill="${d}" onclick="selectDay(${d})"><span class="dot-ind" style="background:${color};"></span>${formatShortDate(trip.startDate, d)}</button>`);
     }
     document.getElementById("day-pills").innerHTML = pills.join("");
 
@@ -2046,7 +2075,7 @@
       for (let d = 1; d <= days; d++) {
         const dList = (trip.places || []).filter(p => p.day === d);
         const color = DAY_COLORS[(d - 1) % DAY_COLORS.length];
-        html += `<div class="day-group-title"><span class="dot-ind" style="background:${color};"></span><span>${d}일차</span><span class="day-heading-sub">${formatDayDate(trip.startDate, d)}</span></div>`;
+        html += `<div class="day-group-title" data-day-section="${d}"><span class="dot-ind" style="background:${color};"></span><span>${d}일차</span><span class="day-heading-sub">${formatDayDate(trip.startDate, d)}</span></div>`;
         if (!dList.length) {
           html += `<div class="empty-dashed">일정 없음</div>`;
         } else {
@@ -2629,12 +2658,12 @@
   function renderBudget(trip) {
     const days = getDaysCount(trip);
     const pills = [
-      `<button class="day-pill ${currentBudgetDay===-1?'active':''}" onclick="selectBudgetDay(-1)"><span class="dots-multi"><i style="background:#f472b6"></i><i style="background:#3b6cf5"></i><i style="background:#fb923c"></i><i style="background:#10b981"></i></span> 전체</button>`,
-      `<button class="day-pill ${currentBudgetDay===0?'active':''}" onclick="selectBudgetDay(0)"><span class="dot-ind" style="background:#191f28;"></span>여행 준비</button>`
+      `<button class="day-pill ${currentBudgetDay===-1?'active':''}" data-bday-pill="-1" onclick="selectBudgetDay(-1)"><span class="dots-multi"><i style="background:#f472b6"></i><i style="background:#3b6cf5"></i><i style="background:#fb923c"></i><i style="background:#10b981"></i></span> 전체</button>`,
+      `<button class="day-pill ${currentBudgetDay===0?'active':''}" data-bday-pill="0" onclick="selectBudgetDay(0)"><span class="dot-ind" style="background:#191f28;"></span>여행 준비</button>`
     ];
     for (let d = 1; d <= days; d++) {
       const color = DAY_COLORS[(d - 1) % DAY_COLORS.length];
-      pills.push(`<button class="day-pill ${currentBudgetDay===d?'active':''}" onclick="selectBudgetDay(${d})"><span class="dot-ind" style="background:${color};"></span>${formatShortDate(trip.startDate, d)}</button>`);
+      pills.push(`<button class="day-pill ${currentBudgetDay===d?'active':''}" data-bday-pill="${d}" onclick="selectBudgetDay(${d})"><span class="dot-ind" style="background:${color};"></span>${formatShortDate(trip.startDate, d)}</button>`);
     }
     document.getElementById("budget-day-pills").innerHTML = pills.join("");
 
@@ -2644,6 +2673,20 @@
     const perPerson = totalKrw / members.length;
 
     document.getElementById("b-total-krw").textContent = Math.round(totalKrw).toLocaleString() + "원";
+    const sumAllEl = document.getElementById("budget-summary-all");
+    const sumDayEl = document.getElementById("budget-summary-day");
+    if (currentBudgetDay === -1) {
+      sumAllEl.classList.remove("hidden");
+      sumDayEl.classList.add("hidden");
+    } else {
+      sumAllEl.classList.add("hidden");
+      sumDayEl.classList.remove("hidden");
+      const dayExps = exps.filter(e => (typeof e.day === "number" ? e.day : 0) === currentBudgetDay);
+      const dayTotalKrw = dayExps.reduce((s, e) => s + toKrw(e, trip), 0);
+      document.getElementById("b-day-title").textContent = currentBudgetDay === 0 ? "여행 준비 · 쓴 돈" : `${currentBudgetDay}일차 · 쓴 돈`;
+      document.getElementById("b-day-amount").textContent = Math.round(dayTotalKrw).toLocaleString() + "원";
+      document.getElementById("b-day-total-all").textContent = Math.round(totalKrw).toLocaleString() + "원";
+    }
     const pct = trip.budget ? Math.min(100, Math.round((totalKrw / trip.budget) * 100)) : 0;
     document.getElementById("b-progress").style.width = pct + "%";
     const remain = (trip.budget || 0) - Math.round(totalKrw);
@@ -2701,7 +2744,7 @@
         </div>`).join("") : `<div class="empty-dashed" style="padding:18px;">비용 없음</div>`;
 
       return `
-        <div class="card" style="margin-bottom:12px;">
+        <div class="card" data-bday-section="${d}" style="margin-bottom:12px;">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
             <div style="display:flex; align-items:center; gap:8px;">
               <span class="dot-ind" style="background:${color};"></span>
@@ -3018,6 +3061,40 @@
     };
     reader.readAsText(file);
   }
+
+  // Scroll-spy for Schedule & Budget day pills (TripNote style)
+  let scrollSpyTicking = false;
+  window.addEventListener("scroll", () => {
+    if (scrollSpyTicking || !window.currentTripId) return;
+    scrollSpyTicking = true;
+    requestAnimationFrame(() => {
+      scrollSpyTicking = false;
+      const anchorY = 140;
+      if (currentTab === "schedule" && currentDay === 0) {
+        const sections = Array.from(document.querySelectorAll("[data-day-section]"));
+        let activeD = null;
+        for (const sec of sections) {
+          if (sec.getBoundingClientRect().top <= anchorY) activeD = sec.dataset.daySection;
+        }
+        document.querySelectorAll("#day-pills [data-day-pill]").forEach(pill => {
+          const isMatch = activeD && pill.dataset.dayPill === activeD;
+          pill.classList.toggle("spy-active", !!isMatch);
+          if (isMatch) pill.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+        });
+      } else if (currentTab === "budget" && currentBudgetDay === -1) {
+        const sections = Array.from(document.querySelectorAll("[data-bday-section]"));
+        let activeD = null;
+        for (const sec of sections) {
+          if (sec.getBoundingClientRect().top <= anchorY + 40) activeD = sec.dataset.bdaySection;
+        }
+        document.querySelectorAll("#budget-day-pills [data-bday-pill]").forEach(pill => {
+          const isMatch = activeD !== null && pill.dataset.bdayPill === activeD;
+          pill.classList.toggle("spy-active", !!isMatch);
+          if (isMatch) pill.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+        });
+      }
+    });
+  }, { passive: true });
 
   window.startApp = async function() {
     const params = new URLSearchParams(location.search);
