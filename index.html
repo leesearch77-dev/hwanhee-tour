@@ -152,30 +152,50 @@
     .map-panel { position: relative; width: 100%; overflow: hidden; }
     .sheet-handle-wrap { display: none; }
     @media (max-width: 900px) {
-      .schedule-layout { display: flex; flex-direction: column; align-items: stretch; gap: 0; width: 100%; }
+      body.in-trip-schedule {
+        height: 100dvh; overflow: hidden; padding-bottom: 0;
+      }
+      body.in-trip-schedule #trip-view {
+        height: calc(100dvh - 54px); padding-bottom: 0; overflow: hidden;
+      }
+      body.in-trip-schedule #tab-schedule {
+        height: 100%; overflow: hidden;
+      }
+      .schedule-layout {
+        display: flex; flex-direction: column; align-items: stretch; gap: 0;
+        width: 100%; height: 100%; overflow: hidden;
+      }
       .map-panel {
-        position: relative; z-index: 10;
+        position: relative; z-index: 10; flex: 0 0 auto;
         width: calc(100% + 32px); max-width: 100vw;
         border-radius: 0 !important; border: none !important;
         padding: 0 !important; margin: 0 -16px 0 !important;
-        height: 300px; transition: height 0.22s ease; box-shadow: none !important;
+        height: 40dvh; transition: height 0.22s ease; box-shadow: none !important;
       }
       .map-panel.dragging { transition: none; }
       .map-panel.collapsed { height: 0 !important; min-height: 0 !important; opacity: 0; pointer-events: none; }
-      .schedule-sheet.map-collapsed { margin-top: 0; border-radius: 0; box-shadow: none; padding-top: 8px; }
+      .schedule-sheet.map-collapsed { margin-top: 0; border-radius: 0; box-shadow: none; padding-top: 6px; }
       #trip-map { width: 100% !important; height: 100% !important; border-radius: 0 !important; border: none !important; }
       .schedule-sheet {
-        position: relative; z-index: 20;
+        position: relative; z-index: 20; flex: 1 1 0; min-height: 0;
+        display: flex; flex-direction: column; overflow: hidden;
         width: calc(100% + 32px); max-width: 100vw; box-sizing: border-box;
         background: #fff; border-radius: 24px 24px 0 0;
-        margin: -20px -16px 0; padding: 6px 14px 30px;
+        margin: -20px -16px 0; padding: 6px 14px 0;
         box-shadow: 0 -6px 22px rgba(17,24,39,0.08);
-        min-height: 45vh;
       }
-      #place-list { width: 100%; min-width: 0; }
+      .schedule-sheet .day-pills {
+        position: static; flex-shrink: 0; margin-bottom: 6px; padding: 4px 0 6px;
+        border-bottom: 1px solid #f2f4f6;
+      }
+      .sheet-scroll-area {
+        flex: 1 1 0; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch;
+        overscroll-behavior: contain; padding-top: 6px; padding-bottom: 120px;
+      }
+      #place-list { width: 100%; min-width: 0; padding-bottom: 35dvh; }
       .sheet-handle-wrap {
-        display: flex; justify-content: center; align-items: center;
-        padding: 10px 0 12px; cursor: ns-resize; touch-action: none; user-select: none;
+        display: flex; justify-content: center; align-items: center; flex-shrink: 0;
+        padding: 10px 0 10px; cursor: ns-resize; touch-action: none; user-select: none;
       }
       .sheet-handle { width: 42px; height: 5px; border-radius: 999px; background: #d1d5db; }
     }
@@ -959,15 +979,17 @@
           <button class="btn btn-soft btn-sm" onclick="expandMobileMap()">🗺️ 지도 보기</button>
         </div>
         <div class="day-pills" id="day-pills"></div>
-        <div class="day-section-header">
-          <div style="display:flex; align-items:baseline; gap:8px; flex-wrap:wrap;">
-            <strong id="day-heading" style="font-size:19px; font-weight:900; letter-spacing:-0.02em;"></strong>
-            <span id="day-date-sub" class="day-heading-sub"></span>
+        <div class="sheet-scroll-area" id="sheet-scroll-area">
+          <div class="day-section-header">
+            <div style="display:flex; align-items:baseline; gap:8px; flex-wrap:wrap;">
+              <strong id="day-heading" style="font-size:19px; font-weight:900; letter-spacing:-0.02em;"></strong>
+              <span id="day-date-sub" class="day-heading-sub"></span>
+            </div>
+            <span id="day-count-badge" class="muted" style="font-size:12px; font-weight:700;"></span>
           </div>
-          <span id="day-count-badge" class="muted" style="font-size:12px; font-weight:700;"></span>
+          <div id="cat-summary-row" class="cat-summary-row hidden"></div>
+          <div id="place-list"></div>
         </div>
-        <div id="cat-summary-row" class="cat-summary-row hidden"></div>
-        <div id="place-list"></div>
       </div>
     </div>
   </section>
@@ -3321,7 +3343,7 @@
   function applyMobileMapHeight(px) {
     const panel = document.getElementById("map-panel");
     if (!panel || window.innerWidth > 900) return;
-    const maxH = Math.max(360, Math.round(window.innerHeight * 0.65));
+    const maxH = Math.max(360, Math.round(window.innerHeight * 0.78));
     const clamped = Math.max(0, Math.min(maxH, Math.round(px)));
     panel.style.height = clamped + "px";
     if (mainMap && clamped > 60) {
@@ -4781,64 +4803,92 @@
     container.scrollTo({ left: Math.max(0, targetLeft), behavior: "smooth" });
   }
 
+  function runScheduleScrollSpy() {
+    if (!window.currentTripId || currentTab !== "schedule" || currentDay !== 0) return;
+    const pillsBar = document.getElementById("day-pills");
+    const sections = Array.from(document.querySelectorAll("[data-day-section]"));
+    if (!pillsBar || !sections.length) return;
+
+    const isMobileSheet = window.innerWidth <= 900;
+    const scrollEl = isMobileSheet ? document.getElementById("sheet-scroll-area") : null;
+    const atBottom = scrollEl
+      ? (scrollEl.scrollTop + scrollEl.clientHeight >= scrollEl.scrollHeight - 28)
+      : ((window.innerHeight + window.scrollY) >= (document.documentElement.scrollHeight - 28));
+    const anchorY = scrollEl
+      ? (scrollEl.getBoundingClientRect().top + 36)
+      : (pillsBar.getBoundingClientRect().bottom + 32);
+
+    let activeD = null;
+    if (atBottom) {
+      activeD = sections[sections.length - 1].dataset.daySection;
+    } else {
+      for (const sec of sections) {
+        if (sec.getBoundingClientRect().top <= anchorY) activeD = sec.dataset.daySection;
+      }
+    }
+    const allPill = pillsBar.querySelector('[data-day-pill="0"]');
+    if (allPill) allPill.classList.toggle("active", !activeD);
+    pillsBar.querySelectorAll('[data-day-pill]:not([data-day-pill="0"])').forEach(pill => {
+      const isMatch = !!activeD && pill.dataset.dayPill === activeD;
+      pill.classList.toggle("spy-active", isMatch);
+      if (isMatch && lastSpyScheduleDay !== activeD) {
+        lastSpyScheduleDay = activeD;
+        centerPillHorizontally(pillsBar, pill);
+      }
+    });
+    if (!activeD) lastSpyScheduleDay = null;
+  }
+
+  function runBudgetScrollSpy() {
+    if (!window.currentTripId || currentTab !== "budget" || currentBudgetDay !== -1) return;
+    const pillsBar = document.getElementById("budget-day-pills");
+    const sections = Array.from(document.querySelectorAll("[data-bday-section]"));
+    if (!pillsBar || !sections.length) return;
+    const atBottom = (window.innerHeight + window.scrollY) >= (document.documentElement.scrollHeight - 28);
+    const anchorY = pillsBar.getBoundingClientRect().bottom + 36;
+    let activeD = null;
+    if (atBottom) {
+      activeD = sections[sections.length - 1].dataset.bdaySection;
+    } else {
+      for (const sec of sections) {
+        if (sec.getBoundingClientRect().top <= anchorY) activeD = sec.dataset.bdaySection;
+      }
+    }
+    const allPill = pillsBar.querySelector('[data-bday-pill="-1"]');
+    if (allPill) allPill.classList.toggle("active", activeD === null);
+    pillsBar.querySelectorAll('[data-bday-pill]:not([data-bday-pill="-1"])').forEach(pill => {
+      const isMatch = activeD !== null && pill.dataset.bdayPill === activeD;
+      pill.classList.toggle("spy-active", isMatch);
+      if (isMatch && lastSpyBudgetDay !== activeD) {
+        lastSpyBudgetDay = activeD;
+        centerPillHorizontally(pillsBar, pill);
+      }
+    });
+    if (activeD === null) lastSpyBudgetDay = null;
+  }
+
   window.addEventListener("scroll", () => {
     if (scrollSpyTicking || !window.currentTripId) return;
     scrollSpyTicking = true;
     requestAnimationFrame(() => {
       scrollSpyTicking = false;
-      const atBottom = (window.innerHeight + window.scrollY) >= (document.documentElement.scrollHeight - 28);
-
-      if (currentTab === "schedule" && currentDay === 0) {
-        const pillsBar = document.getElementById("day-pills");
-        const sections = Array.from(document.querySelectorAll("[data-day-section]"));
-        if (!pillsBar || !sections.length) return;
-        const anchorY = pillsBar.getBoundingClientRect().bottom + 32;
-        let activeD = null;
-        if (atBottom) {
-          activeD = sections[sections.length - 1].dataset.daySection;
-        } else {
-          for (const sec of sections) {
-            if (sec.getBoundingClientRect().top <= anchorY) activeD = sec.dataset.daySection;
-          }
-        }
-        const allPill = pillsBar.querySelector('[data-day-pill="0"]');
-        if (allPill) allPill.classList.toggle("active", !activeD);
-        pillsBar.querySelectorAll('[data-day-pill]:not([data-day-pill="0"])').forEach(pill => {
-          const isMatch = !!activeD && pill.dataset.dayPill === activeD;
-          pill.classList.toggle("spy-active", isMatch);
-          if (isMatch && lastSpyScheduleDay !== activeD) {
-            lastSpyScheduleDay = activeD;
-            centerPillHorizontally(pillsBar, pill);
-          }
-        });
-        if (!activeD) lastSpyScheduleDay = null;
-      } else if (currentTab === "budget" && currentBudgetDay === -1) {
-        const pillsBar = document.getElementById("budget-day-pills");
-        const sections = Array.from(document.querySelectorAll("[data-bday-section]"));
-        if (!pillsBar || !sections.length) return;
-        const anchorY = pillsBar.getBoundingClientRect().bottom + 36;
-        let activeD = null;
-        if (atBottom) {
-          activeD = sections[sections.length - 1].dataset.bdaySection;
-        } else {
-          for (const sec of sections) {
-            if (sec.getBoundingClientRect().top <= anchorY) activeD = sec.dataset.bdaySection;
-          }
-        }
-        const allPill = pillsBar.querySelector('[data-bday-pill="-1"]');
-        if (allPill) allPill.classList.toggle("active", activeD === null);
-        pillsBar.querySelectorAll('[data-bday-pill]:not([data-bday-pill="-1"])').forEach(pill => {
-          const isMatch = activeD !== null && pill.dataset.bdayPill === activeD;
-          pill.classList.toggle("spy-active", isMatch);
-          if (isMatch && lastSpyBudgetDay !== activeD) {
-            lastSpyBudgetDay = activeD;
-            centerPillHorizontally(pillsBar, pill);
-          }
-        });
-        if (activeD === null) lastSpyBudgetDay = null;
-      }
+      runScheduleScrollSpy();
+      runBudgetScrollSpy();
     });
   }, { passive: true });
+
+  const sheetScrollEl = document.getElementById("sheet-scroll-area");
+  if (sheetScrollEl) {
+    let sheetSpyTicking = false;
+    sheetScrollEl.addEventListener("scroll", () => {
+      if (sheetSpyTicking) return;
+      sheetSpyTicking = true;
+      requestAnimationFrame(() => {
+        sheetSpyTicking = false;
+        runScheduleScrollSpy();
+      });
+    }, { passive: true });
+  }
 
   window.startApp = async function() {
     const params = new URLSearchParams(location.search);
