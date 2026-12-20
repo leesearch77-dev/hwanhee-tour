@@ -511,6 +511,61 @@
     }
     .map-pref-btn.active { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); }
 
+    /* TripNote-style Full Detail Overlays (Weather & FX) */
+    .detail-overlay {
+      position: fixed; inset: 0; background: #fff; z-index: 1200;
+      display: none; flex-direction: column; overflow-y: auto;
+    }
+    .detail-overlay.open { display: flex; }
+    .detail-header {
+      position: sticky; top: 0; background: rgba(255,255,255,0.96); backdrop-filter: blur(10px);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 16px; border-bottom: 1px solid #f2f4f6; z-index: 10;
+    }
+    .detail-back-btn { font-size: 22px; font-weight: 700; width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; }
+    .detail-title { font-size: 17px; font-weight: 800; letter-spacing: -0.02em; }
+    .detail-body { padding: 18px 20px 40px; max-width: 640px; width: 100%; margin: 0 auto; }
+    .detail-city-pill {
+      display: inline-block; padding: 6px 14px; border-radius: 999px;
+      background: #f2f4f6; font-size: 13px; font-weight: 800; color: var(--text); margin-bottom: 16px;
+    }
+    .wd-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 15px 4px; border-bottom: 1px solid #f2f4f6;
+    }
+    .wd-row:last-child { border-bottom: none; }
+    .wd-left { display: flex; align-items: center; gap: 14px; }
+    .wd-icon { font-size: 28px; width: 34px; text-align: center; }
+    .wd-date { font-size: 15px; font-weight: 800; color: var(--text); }
+    .wd-day-sub { font-size: 12px; color: #9ca3af; font-weight: 600; margin-top: 2px; }
+    .wd-temps { display: flex; align-items: center; gap: 12px; font-size: 15px; font-weight: 800; }
+    .fx-detail-select {
+      width: auto; border: none; background: transparent; font-size: 17px; font-weight: 900;
+      color: var(--text); padding: 4px 8px; text-align: center; cursor: pointer;
+    }
+    .fx-detail-chart-box {
+      position: relative; width: 100%; height: 210px; margin: 18px 0 20px;
+    }
+    .fx-extreme-label {
+      position: absolute; font-size: 12px; font-weight: 700; color: var(--primary);
+      background: rgba(255,255,255,0.88); padding: 2px 6px; border-radius: 6px; white-space: nowrap;
+      pointer-events: none;
+    }
+    .fx-period-tabs {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;
+      background: #f4f5f7; padding: 4px; border-radius: 999px; margin-bottom: 18px;
+    }
+    .fx-period-btn {
+      padding: 9px 6px; border-radius: 999px; font-size: 13px; font-weight: 700; color: var(--muted);
+    }
+    .fx-period-btn.active { background: #fff; color: var(--text); box-shadow: 0 2px 6px rgba(17,24,39,0.08); }
+    .fx-stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .fx-stat-card {
+      background: #f8fafc; border-radius: 16px; padding: 16px;
+    }
+    .fx-stat-label { font-size: 12px; color: #8b95a1; font-weight: 600; }
+    .fx-stat-val { font-size: 19px; font-weight: 900; color: var(--text); margin-top: 6px; letter-spacing: -0.02em; }
+
     /* Dedicated Print View (Full Schedule PDF) */
     #print-view { display: none; }
     @media print {
@@ -577,7 +632,7 @@
     <div id="home-upcoming-wrap"></div>
 
     <!-- Destination Weather Widget -->
-    <div id="home-weather-card" class="card hidden">
+    <div id="home-weather-card" class="card hidden" style="cursor:pointer;" onclick="openWeatherDetail()">
       <div class="section-card-title">
         <span>날씨</span>
         <span id="home-weather-city" class="muted" style="font-size:13px; font-weight:700;"></span>
@@ -586,10 +641,10 @@
     </div>
 
     <!-- Live FX Sparkline Widget -->
-    <div id="home-fx-card" class="card">
+    <div id="home-fx-card" class="card" style="cursor:pointer;" onclick="openFxDetail()">
       <div class="section-card-title">
         <span>환율</span>
-        <button type="button" id="home-fx-badge" class="fx-switch-btn" title="클릭해서 통화 전환" onclick="cycleHomeFxCurrency()">🇯🇵 JPY 100 ⇄</button>
+        <button type="button" id="home-fx-badge" class="fx-switch-btn" title="클릭해서 통화 전환" onclick="event.stopPropagation(); cycleHomeFxCurrency()">🇯🇵 JPY 100 ⇄</button>
       </div>
       <div class="fx-body">
         <div id="home-fx-chart" class="fx-chart-wrap"></div>
@@ -1187,6 +1242,59 @@
   </div>
 </div>
 
+<!-- WEATHER DETAIL OVERLAY (TripNote style) -->
+<div id="modal-weather-detail" class="detail-overlay">
+  <div class="detail-header">
+    <button class="detail-back-btn" onclick="closeDetailOverlay('modal-weather-detail')">‹</button>
+    <span class="detail-title">날씨</span>
+    <span style="width:36px;"></span>
+  </div>
+  <div class="detail-body">
+    <div id="wd-city-pill" class="detail-city-pill">여행지</div>
+    <div id="wd-list"></div>
+  </div>
+</div>
+
+<!-- FX DETAIL OVERLAY (TripNote style) -->
+<div id="modal-fx-detail" class="detail-overlay">
+  <div class="detail-header">
+    <button class="detail-back-btn" onclick="closeDetailOverlay('modal-fx-detail')">‹</button>
+    <select id="fxd-cur-select" class="fx-detail-select" onchange="onFxDetailCurrencyChange()">
+      <option value="JPY">JPY ⌄</option>
+      <option value="USD">USD ⌄</option>
+      <option value="EUR">EUR ⌄</option>
+      <option value="THB">THB ⌄</option>
+      <option value="VND">VND ⌄</option>
+    </select>
+    <span style="width:36px;"></span>
+  </div>
+  <div class="detail-body">
+    <div id="fxd-unit-label" style="font-size:15px; font-weight:700; color:var(--muted); margin-bottom:4px;">🇯🇵 100엔</div>
+    <div id="fxd-price" style="font-size:32px; font-weight:900; letter-spacing:-0.03em;">조회 중...</div>
+    <div id="fxd-diff" class="fx-diff" style="font-size:14px; margin-top:4px;"></div>
+
+    <div id="fxd-chart-box" class="fx-detail-chart-box"></div>
+
+    <div class="fx-period-tabs" id="fxd-period-tabs">
+      <button type="button" class="fx-period-btn" data-days="7" onclick="setFxDetailPeriod(7)">1주</button>
+      <button type="button" class="fx-period-btn active" data-days="30" onclick="setFxDetailPeriod(30)">1달</button>
+      <button type="button" class="fx-period-btn" data-days="90" onclick="setFxDetailPeriod(90)">3달</button>
+      <button type="button" class="fx-period-btn" data-days="365" onclick="setFxDetailPeriod(365)">1년</button>
+    </div>
+
+    <div class="fx-stat-grid">
+      <div class="fx-stat-card">
+        <div id="fxd-avg-label" class="fx-stat-label">1달 평균</div>
+        <div id="fxd-avg-val" class="fx-stat-val">-</div>
+      </div>
+      <div class="fx-stat-card">
+        <div class="fx-stat-label">100만 원 환전하면</div>
+        <div id="fxd-million-val" class="fx-stat-val">-</div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- DEDICATED FULL-ITINERARY PRINT CONTAINER -->
 <div id="print-view"></div>
 
@@ -1413,22 +1521,28 @@
   async function fetchWeatherForTrip(trip) {
     if (!trip) return null;
     const { lat, lng, city } = getTripCoords(trip);
-    const key = `${lat.toFixed(2)},${lng.toFixed(2)}`;
+    const key = `${lat.toFixed(2)},${lng.toFixed(2)}_${trip.startDate || ""}_${trip.endDate || ""}`;
     if (weatherCache[key]) return { ...weatherCache[key], city };
     try {
-      const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=5`;
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=16`;
       const res = await fetch(url);
       if (!res.ok) return null;
       const d = await res.json();
       if (!d.daily || !d.daily.time) return null;
-      const days = d.daily.time.map((t, i) => ({
+      const allDays = d.daily.time.map((t, i) => ({
         date: t,
         code: d.daily.weather_code[i],
         hi: Math.round(d.daily.temperature_2m_max[i]),
         lo: Math.round(d.daily.temperature_2m_min[i])
       }));
-      weatherCache[key] = { days };
-      return { days, city };
+      let matched = [];
+      if (trip.startDate) {
+        const endD = trip.endDate || trip.startDate;
+        matched = allDays.filter(x => x.date >= trip.startDate && x.date <= endD);
+      }
+      const days = matched.length ? matched : allDays.slice(0, 5);
+      weatherCache[key] = { days, allDays, isTripMatched: matched.length > 0 };
+      return { days, allDays, isTripMatched: matched.length > 0, city };
     } catch { return null; }
   }
 
@@ -1577,53 +1691,215 @@
     renderFxSparkline(cur, unit);
   }
 
-  async function renderFxSparkline(cur, unit) {
-    const priceEl = document.getElementById("home-fx-price");
-    const diffEl = document.getElementById("home-fx-diff");
-    const chartEl = document.getElementById("home-fx-chart");
+  const fxSeriesCache = {};
+  let fxDetailCur = "JPY";
+  let fxDetailDays = 30;
+  const CURRENCY_UNIT_TEXT = { JPY: "100엔", USD: "1달러", EUR: "1유로", THB: "1바트", VND: "100동" };
+  const CURRENCY_UNIT_SUFFIX = { JPY: "엔", USD: "달러", EUR: "유로", THB: "바트", VND: "동" };
 
-    try {
-      const end = new Date();
-      const start = new Date(); start.setDate(end.getDate() - 30);
-      const sStr = start.toISOString().slice(0,10);
-      const eStr = end.toISOString().slice(0,10);
-      const r = await fetch(`https://api.frankfurter.app/${sStr}..${eStr}?from=${cur}&to=KRW`);
-      if (r.ok) {
+  async function fetchFxSeries(cur, days = 30) {
+    const unit = (cur === "JPY" || cur === "VND") ? 100 : 1;
+    const cacheKey = `${cur}_${days}`;
+    if (fxSeriesCache[cacheKey]) return fxSeriesCache[cacheKey];
+
+    const end = new Date();
+    const start = new Date();
+    start.setDate(end.getDate() - days);
+    const sStr = start.toISOString().slice(0, 10);
+    const eStr = end.toISOString().slice(0, 10);
+
+    const urls = [
+      `https://api.frankfurter.dev/v1/${sStr}..${eStr}?base=${encodeURIComponent(cur)}&symbols=KRW`,
+      `https://api.frankfurter.app/${sStr}..${eStr}?from=${encodeURIComponent(cur)}&to=KRW`
+    ];
+    for (const url of urls) {
+      try {
+        const r = await fetch(url);
+        if (!r.ok) continue;
         const data = await r.json();
-        const vals = Object.keys(data.rates || {}).sort().map(k => data.rates[k].KRW * unit);
+        const dates = Object.keys(data.rates || {}).sort();
+        const vals = dates.map(k => data.rates[k]?.KRW * unit).filter(v => typeof v === "number" && !isNaN(v));
         if (vals.length >= 2) {
-          const last = vals[vals.length - 1];
-          const first = vals[0];
-          const pct = ((last - first) / first) * 100;
-          priceEl.textContent = `${last.toFixed(2)}원`;
-          diffEl.className = `fx-diff ${pct < 0 ? "fx-down" : "fx-up"}`;
-          diffEl.textContent = `1달 전보다 ${pct < 0 ? "▼" : "▲"} ${Math.abs(pct).toFixed(1)}%`;
-
-          const min = Math.min(...vals), max = Math.max(...vals);
-          const span = (max - min) || 1;
-          const W = 200, H = 56, pad = 4;
-          const pts = vals.map((v, i) => {
-            const x = pad + (i / (vals.length - 1)) * (W - pad * 2);
-            const y = H - pad - ((v - min) / span) * (H - pad * 2);
-            return `${x.toFixed(1)},${y.toFixed(1)}`;
-          }).join(" ");
-          chartEl.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="100%" preserveAspectRatio="none"><polyline fill="none" stroke="#3b6cf5" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" points="${pts}" /></svg>`;
-          return;
+          const result = { cur, unit, vals, dates };
+          fxSeriesCache[cacheKey] = result;
+          return result;
         }
-      }
-    } catch {}
+      } catch {}
+    }
 
     // Fallback to single live rate
     const rate = await getLiveRateToKrw(cur);
     if (typeof rate === "number") {
-      priceEl.textContent = `${(rate * unit).toFixed(2)}원`;
+      return { cur, unit, vals: [rate * unit], dates: [eStr], singleOnly: true };
+    }
+    return null;
+  }
+
+  function buildSparklineSvg(vals, W = 200, H = 56, pad = 4, strokeW = 2.4) {
+    if (!vals || vals.length < 2) {
+      return `<svg viewBox="0 0 ${W} ${H}" style="display:block; width:100%; height:100%;" preserveAspectRatio="none"><line x1="${pad}" y1="${H/2}" x2="${W-pad}" y2="${H/2}" stroke="#3b6cf5" stroke-width="${strokeW}" stroke-dasharray="4 4" /></svg>`;
+    }
+    const min = Math.min(...vals), max = Math.max(...vals);
+    const span = (max - min) || 1;
+    const pts = vals.map((v, i) => {
+      const x = pad + (i / (vals.length - 1)) * (W - pad * 2);
+      const y = H - pad - ((v - min) / span) * (H - pad * 2);
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    }).join(" ");
+    return `<svg viewBox="0 0 ${W} ${H}" style="display:block; width:100%; height:100%;" preserveAspectRatio="none"><polyline fill="none" stroke="#3b6cf5" stroke-width="${strokeW}" stroke-linecap="round" stroke-linejoin="round" points="${pts}" /></svg>`;
+  }
+
+  async function renderFxSparkline(cur, unit) {
+    const priceEl = document.getElementById("home-fx-price");
+    const diffEl = document.getElementById("home-fx-diff");
+    const chartEl = document.getElementById("home-fx-chart");
+    priceEl.textContent = "조회 중...";
+    diffEl.textContent = "";
+
+    const series = await fetchFxSeries(cur, 30);
+    if (!series) {
+      priceEl.textContent = "조회 불가";
+      chartEl.innerHTML = "";
+      return;
+    }
+    const vals = series.vals;
+    const last = vals[vals.length - 1];
+    priceEl.textContent = `${last.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}원`;
+
+    if (vals.length >= 2) {
+      const first = vals[0];
+      const pct = ((last - first) / first) * 100;
+      diffEl.className = `fx-diff ${pct < 0 ? "fx-down" : "fx-up"}`;
+      diffEl.textContent = `1달 전보다 ${pct < 0 ? "▼" : "▲"} ${Math.abs(pct).toFixed(1)}%`;
+    } else {
       diffEl.className = "fx-diff muted";
       diffEl.textContent = "실시간 기준 환율";
-      chartEl.innerHTML = `<svg viewBox="0 0 200 56" width="100%" height="100%" preserveAspectRatio="none"><line x1="4" y1="28" x2="196" y2="28" stroke="#3b6cf5" stroke-width="2.2" stroke-dasharray="4 4" /></svg>`;
+    }
+    chartEl.innerHTML = buildSparklineSvg(vals, 200, 56, 4, 2.4);
+  }
+
+  function closeDetailOverlay(id) {
+    document.getElementById(id).classList.remove("open");
+  }
+
+  async function openWeatherDetail() {
+    const up = getUpcomingTrip();
+    if (!up) return;
+    document.getElementById("modal-weather-detail").classList.add("open");
+    const w = await fetchWeatherForTrip(up);
+    const pill = document.getElementById("wd-city-pill");
+    const listEl = document.getElementById("wd-list");
+    if (!w || !w.days || !w.days.length) {
+      pill.textContent = up.city || up.title;
+      listEl.innerHTML = `<div class="empty-dashed">날씨 정보를 불러올 수 없습니다.</div>`;
+      return;
+    }
+    pill.textContent = w.city;
+    const wk = ["일", "월", "화", "수", "목", "금", "토"];
+    const showDays = w.isTripMatched ? w.days : (w.allDays || w.days).slice(0, 7);
+    listEl.innerHTML = showDays.map((d, idx) => {
+      const dt = new Date(d.date + "T00:00:00");
+      const mm = String(dt.getMonth() + 1).padStart(2, "0");
+      const dd = String(dt.getDate()).padStart(2, "0");
+      const subLabel = w.isTripMatched ? `${idx + 1}일차` : (idx === 0 ? "오늘" : (idx === 1 ? "내일" : ""));
+      return `
+        <div class="wd-row">
+          <div class="wd-left">
+            <span class="wd-icon">${wmoToIcon(d.code)}</span>
+            <div>
+              <div class="wd-date">${mm}.${dd} (${wk[dt.getDay()]})</div>
+              ${subLabel ? `<div class="wd-day-sub">${subLabel}</div>` : ""}
+            </div>
+          </div>
+          <div class="wd-temps">
+            <span style="color:#3b82f6;">↓${d.lo}°</span>
+            <span style="color:#ef4444;">↑${d.hi}°</span>
+          </div>
+        </div>`;
+    }).join("");
+  }
+
+  function openFxDetail() {
+    fxDetailCur = HOME_FX_LIST[homeFxIdx] || "JPY";
+    fxDetailDays = 30;
+    document.getElementById("fxd-cur-select").value = fxDetailCur;
+    document.getElementById("modal-fx-detail").classList.add("open");
+    updateFxDetailPeriodUI();
+    renderFxDetail();
+  }
+
+  function onFxDetailCurrencyChange() {
+    fxDetailCur = document.getElementById("fxd-cur-select").value;
+    renderFxDetail();
+  }
+
+  function setFxDetailPeriod(days) {
+    fxDetailDays = days;
+    updateFxDetailPeriodUI();
+    renderFxDetail();
+  }
+
+  function updateFxDetailPeriodUI() {
+    document.querySelectorAll("#fxd-period-tabs .fx-period-btn").forEach(b => {
+      b.classList.toggle("active", Number(b.dataset.days) === fxDetailDays);
+    });
+    const labels = { 7: "1주 평균", 30: "1달 평균", 90: "3달 평균", 365: "1년 평균" };
+    document.getElementById("fxd-avg-label").textContent = labels[fxDetailDays] || "기간 평균";
+  }
+
+  async function renderFxDetail() {
+    const cur = fxDetailCur;
+    const unit = (cur === "JPY" || cur === "VND") ? 100 : 1;
+    document.getElementById("fxd-unit-label").textContent = `${CURRENCY_FLAGS[cur] || "💱"} ${CURRENCY_UNIT_TEXT[cur] || (unit + " " + cur)}`;
+    document.getElementById("fxd-price").textContent = "조회 중...";
+    document.getElementById("fxd-diff").textContent = "";
+    document.getElementById("fxd-chart-box").innerHTML = "";
+    document.getElementById("fxd-avg-val").textContent = "-";
+    document.getElementById("fxd-million-val").textContent = "-";
+
+    const series = await fetchFxSeries(cur, fxDetailDays);
+    if (!series) {
+      document.getElementById("fxd-price").textContent = "조회 불가";
+      return;
+    }
+    const vals = series.vals;
+    const last = vals[vals.length - 1];
+    document.getElementById("fxd-price").textContent = `${last.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}원`;
+
+    const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
+    document.getElementById("fxd-avg-val").textContent = `${avg.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}원`;
+
+    const unitRate = last / unit;
+    const converted = unitRate > 0 ? Math.round(1000000 / unitRate) : 0;
+    document.getElementById("fxd-million-val").textContent = `${converted.toLocaleString()}${CURRENCY_UNIT_SUFFIX[cur] || cur}`;
+
+    if (vals.length >= 2) {
+      const first = vals[0];
+      const delta = last - first;
+      const pct = (delta / first) * 100;
+      const diffEl = document.getElementById("fxd-diff");
+      diffEl.className = `fx-diff ${delta < 0 ? "fx-down" : "fx-up"}`;
+      diffEl.textContent = `${delta < 0 ? "▼" : "▲"} ${Math.abs(delta).toFixed(2)}원 (${Math.abs(pct).toFixed(1)}%)`;
+
+      const minVal = Math.min(...vals);
+      const maxVal = Math.max(...vals);
+      const minIdx = vals.indexOf(minVal);
+      const maxIdx = vals.indexOf(maxVal);
+      const maxPctX = Math.max(8, Math.min(72, Math.round((maxIdx / (vals.length - 1)) * 100)));
+      const minPctX = Math.max(8, Math.min(72, Math.round((minIdx / (vals.length - 1)) * 100)));
+
+      document.getElementById("fxd-chart-box").innerHTML = `
+        <div class="fx-extreme-label" style="top:0; left:${maxPctX}%;">최고 ${maxVal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}원</div>
+        <div style="width:100%; height:100%; padding:26px 0 24px;">
+          ${buildSparklineSvg(vals, 360, 150, 6, 2.8)}
+        </div>
+        <div class="fx-extreme-label" style="bottom:0; left:${minPctX}%;">최저 ${minVal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}원</div>
+      `;
     } else {
-      priceEl.textContent = "조회 불가";
-      diffEl.textContent = "";
-      chartEl.innerHTML = "";
+      const diffEl = document.getElementById("fxd-diff");
+      diffEl.className = "fx-diff muted";
+      diffEl.textContent = "해당 통화는 일별 추이 그래프를 지원하지 않아 실시간 기준가만 표시됩니다.";
+      document.getElementById("fxd-chart-box").innerHTML = `<div style="width:100%; height:100%; padding:26px 0 24px;">${buildSparklineSvg(vals, 360, 150, 6, 2.5)}</div>`;
     }
   }
 
