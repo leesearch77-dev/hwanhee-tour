@@ -305,6 +305,18 @@
       border: 1px solid #eef0f4; border-radius: 16px; padding: 13px 14px; background: #fff;
       margin-bottom: 10px; cursor: pointer; transition: border-color 0.15s, box-shadow 0.15s;
       min-width: 0; max-width: 100%; overflow-wrap: anywhere; word-break: break-word;
+      user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+    }
+    .exp-cat-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 4px;
+    }
+    .exp-cat-btn {
+      padding: 9px 4px; border-radius: 12px; border: 1.5px solid var(--border);
+      background: #fff; font-size: 12px; font-weight: 700; color: var(--muted);
+      display: flex; flex-direction: column; align-items: center; gap: 3px; transition: 0.12s;
+    }
+    .exp-cat-btn.active {
+      border-color: var(--primary); background: var(--primary-soft); color: var(--primary);
     }
     .place-item:hover { border-color: #c7d7fe; box-shadow: 0 4px 12px rgba(59,108,245,0.06); }
     .place-title { font-weight: 800; font-size: 15px; color: var(--text); letter-spacing: -0.01em; }
@@ -434,7 +446,7 @@
 
     /* Modal & Lightbox */
     .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(17,24,39,0.52); z-index: 1000;
+      position: fixed; inset: 0; background: rgba(17,24,39,0.52); z-index: 1300;
       display: none; align-items: center; justify-content: center; padding: 16px;
     }
     .modal-backdrop.open { display: flex; }
@@ -1275,29 +1287,36 @@
   <div class="modal">
     <div class="modal-header">
       <h3 id="expense-modal-title">지출 기록</h3>
-      <button onclick="closeModal('modal-expense')">✕</button>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <button id="btn-delete-expense-modal" class="btn btn-danger btn-sm hidden" onclick="deleteExpenseFromModal()">삭제</button>
+        <button onclick="closeModal('modal-expense')">✕</button>
+      </div>
     </div>
     <input type="hidden" id="e-id" />
     <input type="hidden" id="e-place-id" />
-    <div class="form-group"><label>지출 일자</label><select id="e-day"></select></div>
+    <input type="hidden" id="e-cat" value="식비" />
+    <div class="form-row">
+      <div class="form-group"><label>지출 일자</label><select id="e-day"></select></div>
+      <div class="form-group"><label>결제한 사람</label><select id="e-payer"></select></div>
+    </div>
     <div class="form-group"><label>내용 *</label><input id="e-title" placeholder="예: 이치란 라멘 저녁" /></div>
     <div class="form-row">
       <div class="form-group"><label>금액 *</label><input id="e-amount" type="number" step="0.01" placeholder="3200" /></div>
       <div class="form-group"><label>통화</label><select id="e-currency"></select></div>
     </div>
-    <div class="form-row">
-      <div class="form-group"><label>결제한 사람</label><select id="e-payer"></select></div>
-      <div class="form-group"><label>카테고리</label>
-        <select id="e-cat">
-          <option value="식비">🍜 식비</option>
-          <option value="교통">🚆 교통</option>
-          <option value="숙박">🏨 숙박</option>
-          <option value="관광">🎫 관광</option>
-          <option value="쇼핑">🛍️ 쇼핑</option>
-          <option value="기타">🧾 기타</option>
-        </select>
+    <div class="form-group">
+      <label>카테고리</label>
+      <div class="exp-cat-grid" id="exp-cat-grid">
+        <button type="button" class="exp-cat-btn" data-ecat="항공" onclick="selectExpenseCat('항공')"><span style="font-size:18px;">✈️</span><span>항공</span></button>
+        <button type="button" class="exp-cat-btn" data-ecat="숙박" onclick="selectExpenseCat('숙박')"><span style="font-size:18px;">🏨</span><span>숙소</span></button>
+        <button type="button" class="exp-cat-btn" data-ecat="교통" onclick="selectExpenseCat('교통')"><span style="font-size:18px;">🚆</span><span>교통</span></button>
+        <button type="button" class="exp-cat-btn" data-ecat="관광" onclick="selectExpenseCat('관광')"><span style="font-size:18px;">🎫</span><span>관광</span></button>
+        <button type="button" class="exp-cat-btn active" data-ecat="식비" onclick="selectExpenseCat('식비')"><span style="font-size:18px;">🍜</span><span>음식</span></button>
+        <button type="button" class="exp-cat-btn" data-ecat="쇼핑" onclick="selectExpenseCat('쇼핑')"><span style="font-size:18px;">🛍️</span><span>쇼핑</span></button>
+        <button type="button" class="exp-cat-btn" data-ecat="기타" onclick="selectExpenseCat('기타')"><span style="font-size:18px;">🧾</span><span>기타</span></button>
       </div>
     </div>
+    <div class="form-group"><label>메모 (선택)</label><input id="e-memo" placeholder="결제 수단, 특이사항 등" /></div>
     <button id="btn-save-expense" class="btn btn-primary" style="width:100%; justify-content:center; padding:12px;" onclick="saveExpense()">지출 저장</button>
   </div>
 </div>
@@ -2871,7 +2890,7 @@
     renderMap();
   }
 
-  /* DRAG & DROP REORDERING (Touch & Mouse) */
+  /* DRAG & DROP REORDERING (Handle Instant Drag + Card Long-Press 300ms) */
   let scheduleDragBound = false;
   function initScheduleDragAndDrop() {
     if (scheduleDragBound) return;
@@ -2883,6 +2902,15 @@
     let dragList = null;
     let dragDay = null;
     let orderChanged = false;
+    let longPressTimer = null;
+    let pressStartX = 0, pressStartY = 0;
+
+    function clearLongPress() {
+      if (longPressTimer) {
+        clearTimeout(longPressTimer);
+        longPressTimer = null;
+      }
+    }
 
     function startDrag(row) {
       if (!canEdit() || !row) return;
@@ -2892,7 +2920,7 @@
       dragDay = parseInt(dragList.dataset.dayList, 10);
       orderChanged = false;
       dragRow.classList.add("dragging-row");
-      if (navigator.vibrate) { try { navigator.vibrate(15); } catch {} }
+      if (navigator.vibrate) { try { navigator.vibrate(20); } catch {} }
     }
 
     function moveDrag(clientY) {
@@ -2914,6 +2942,7 @@
     }
 
     async function endDrag() {
+      clearLongPress();
       if (!dragRow) return;
       dragRow.classList.remove("dragging-row");
       const finishedList = dragList;
@@ -2921,9 +2950,10 @@
       const didChange = orderChanged;
       dragRow = null; dragList = null; dragDay = null; orderChanged = false;
 
+      window._justDragged = true;
+      setTimeout(() => { window._justDragged = false; }, 260);
+
       if (didChange && finishedList) {
-        window._justDragged = true;
-        setTimeout(() => { window._justDragged = false; }, 220);
         const newIds = Array.from(finishedList.querySelectorAll(":scope > .timeline-row")).map(r => r.dataset.placeId);
         const trip = getCurrentTrip();
         if (trip) {
@@ -2939,14 +2969,34 @@
     }
 
     root.addEventListener("touchstart", (e) => {
+      if (!canEdit() || !e.touches || !e.touches[0]) return;
       const handle = e.target.closest(".drag-handle");
-      if (!handle) return;
-      e.preventDefault();
-      startDrag(handle.closest(".timeline-row"));
+      if (handle) {
+        e.preventDefault();
+        startDrag(handle.closest(".timeline-row"));
+        return;
+      }
+      if (e.target.closest("a, button")) return;
+      const card = e.target.closest(".place-item");
+      const row = card && card.closest(".timeline-row");
+      if (!row) return;
+      pressStartX = e.touches[0].clientX;
+      pressStartY = e.touches[0].clientY;
+      clearLongPress();
+      longPressTimer = setTimeout(() => {
+        longPressTimer = null;
+        startDrag(row);
+      }, 300);
     }, { passive: false });
 
     window.addEventListener("touchmove", (e) => {
-      if (!dragRow || !e.touches || !e.touches[0]) return;
+      if (!e.touches || !e.touches[0]) return;
+      if (longPressTimer) {
+        const dx = Math.abs(e.touches[0].clientX - pressStartX);
+        const dy = Math.abs(e.touches[0].clientY - pressStartY);
+        if (dx > 8 || dy > 8) clearLongPress();
+      }
+      if (!dragRow) return;
       e.preventDefault();
       moveDrag(e.touches[0].clientY);
     }, { passive: false });
@@ -2955,12 +3005,29 @@
     window.addEventListener("touchcancel", endDrag);
 
     root.addEventListener("mousedown", (e) => {
+      if (!canEdit()) return;
       const handle = e.target.closest(".drag-handle");
-      if (!handle) return;
-      e.preventDefault();
-      startDrag(handle.closest(".timeline-row"));
+      if (handle) {
+        e.preventDefault();
+        startDrag(handle.closest(".timeline-row"));
+        return;
+      }
+      if (e.target.closest("a, button")) return;
+      const card = e.target.closest(".place-item");
+      const row = card && card.closest(".timeline-row");
+      if (!row) return;
+      pressStartX = e.clientX;
+      pressStartY = e.clientY;
+      clearLongPress();
+      longPressTimer = setTimeout(() => {
+        longPressTimer = null;
+        startDrag(row);
+      }, 300);
     });
     window.addEventListener("mousemove", (e) => {
+      if (longPressTimer && (Math.abs(e.clientX - pressStartX) > 8 || Math.abs(e.clientY - pressStartY) > 8)) {
+        clearLongPress();
+      }
       if (!dragRow) return;
       moveDrag(e.clientY);
     });
@@ -3954,19 +4021,19 @@
       const color = d === 0 ? "#191f28" : DAY_COLORS[(d - 1) % DAY_COLORS.length];
       const title = d === 0 ? "여행 준비" : `${d}일차`;
       const sub = d === 0 ? "사전 결제" : formatDayDate(trip.startDate, d);
+      const expCatIcons = { "항공": "✈️", "숙박": "🏨", "교통": "🚆", "관광": "🎫", "식비": "🍜", "쇼핑": "🛍️", "기타": "🧾" };
       const body = dExps.length ? dExps.map(e => `
-        <div class="row-item">
-          <div style="min-width:0;">
-            <div style="font-weight:700; font-size:14px;">${e.title} <span class="muted" style="font-size:12px;">(${e.cat})</span></div>
-            <div class="muted" style="font-size:12px;">결제: ${e.payer}</div>
-          </div>
-          <div style="text-align:right; display:flex; align-items:center; gap:8px; flex-shrink:0;">
-            <div>
-              <div style="font-weight:800; font-size:14px;">${e.amount.toLocaleString()} ${e.currency}</div>
-              <div class="muted" style="font-size:11px;">≈ ${Math.round(toKrw(e, trip)).toLocaleString()}원</div>
+        <div class="row-item" style="cursor:${canEdit() ? 'pointer' : 'default'};" onclick="${canEdit() ? `openExpenseModal('${e.id}')` : ''}">
+          <div style="display:flex; align-items:center; gap:10px; min-width:0; flex:1;">
+            <span style="width:36px; height:36px; border-radius:12px; background:#f4f5f7; display:inline-flex; align-items:center; justify-content:center; font-size:18px; flex-shrink:0;">${expCatIcons[e.cat] || "🧾"}</span>
+            <div style="min-width:0;">
+              <div style="font-weight:700; font-size:14px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${e.title}</div>
+              <div class="muted" style="font-size:12px;">${e.payer}${e.memo ? " · " + e.memo : ""}</div>
             </div>
-            <button class="icon-btn edit-only" title="수정" onclick="openExpenseModal('${e.id}')">✎</button>
-            <button class="icon-btn danger edit-only" title="삭제" onclick="deleteExpense('${e.id}')">✕</button>
+          </div>
+          <div style="text-align:right; flex-shrink:0;">
+            <div style="font-weight:800; font-size:14px;">${e.amount.toLocaleString()} ${e.currency}</div>
+            <div class="muted" style="font-size:11px;">≈ ${Math.round(toKrw(e, trip)).toLocaleString()}원</div>
           </div>
         </div>`).join("") : `<div class="empty-dashed" style="padding:18px;">비용 없음</div>`;
 
@@ -3994,6 +4061,13 @@
     return "기타";
   }
 
+  function selectExpenseCat(cat) {
+    document.getElementById("e-cat").value = cat || "식비";
+    document.querySelectorAll("#exp-cat-grid .exp-cat-btn").forEach(b => {
+      b.classList.toggle("active", b.dataset.ecat === (cat || "식비"));
+    });
+  }
+
   function openExpenseModalForPlace(placeId) {
     if (!canEdit()) return;
     const trip = getCurrentTrip();
@@ -4003,7 +4077,7 @@
     document.getElementById("e-place-id").value = p.id;
     document.getElementById("e-day").value = p.day > 0 ? p.day : 0;
     document.getElementById("e-title").value = p.name || "";
-    document.getElementById("e-cat").value = mapPlaceCatToExpenseCat(p.cat);
+    selectExpenseCat(mapPlaceCatToExpenseCat(p.cat));
   }
 
   function openExpenseModal(editId = null) {
@@ -4022,6 +4096,7 @@
     const exp = editId ? (trip.expenses || []).find(x => x.id === editId) : null;
     document.getElementById("expense-modal-title").textContent = exp ? "지출 수정" : "지출 기록";
     document.getElementById("btn-save-expense").textContent = exp ? "수정 내용 저장" : "지출 저장";
+    document.getElementById("btn-delete-expense-modal").classList.toggle("hidden", !exp);
     document.getElementById("e-id").value = exp ? exp.id : "";
     document.getElementById("e-place-id").value = exp && exp.placeId ? exp.placeId : "";
     document.getElementById("e-day").value = exp ? (typeof exp.day === "number" ? exp.day : 0) : (currentBudgetDay >= 0 ? currentBudgetDay : 1);
@@ -4029,8 +4104,18 @@
     document.getElementById("e-amount").value = exp ? (exp.amount ?? "") : "";
     document.getElementById("e-currency").value = exp ? (exp.currency || "KRW") : "KRW";
     document.getElementById("e-payer").value = exp ? (exp.payer || (trip.members[0] || "나")) : (trip.members[0] || "나");
-    document.getElementById("e-cat").value = exp ? (exp.cat || "식비") : "식비";
+    document.getElementById("e-memo").value = exp ? (exp.memo || "") : "";
+    selectExpenseCat(exp ? (exp.cat || "식비") : "식비");
     document.getElementById("modal-expense").classList.add("open");
+  }
+
+  async function deleteExpenseFromModal() {
+    const id = document.getElementById("e-id").value.trim();
+    if (!id || !confirm("이 지출 내역을 삭제할까요?")) return;
+    closeModal("modal-expense");
+    await deleteExpense(id);
+    if (activeSheetPlaceId) renderPlaceSheet();
+    toast("🗑️ 지출이 삭제되었습니다.");
   }
 
   async function saveExpense() {
@@ -4047,7 +4132,8 @@
       title, amount,
       currency: document.getElementById("e-currency").value,
       payer: document.getElementById("e-payer").value,
-      cat: document.getElementById("e-cat").value
+      cat: document.getElementById("e-cat").value || "식비",
+      memo: document.getElementById("e-memo").value.trim()
     };
     if (placeId) obj.placeId = placeId;
     const idx = trip.expenses.findIndex(x => x.id === obj.id);
