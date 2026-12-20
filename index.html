@@ -98,10 +98,10 @@
     .map-panel { position: relative; width: 100%; overflow: hidden; }
     .sheet-handle-wrap { display: none; }
     @media (max-width: 900px) {
-      .schedule-layout { display: flex; flex-direction: column; gap: 0; }
+      .schedule-layout { display: flex; flex-direction: column; align-items: stretch; gap: 0; width: 100%; }
       .map-panel {
         position: relative; z-index: 10;
-        width: calc(100% + 32px);
+        width: calc(100% + 32px); max-width: 100vw;
         border-radius: 0 !important; border-left: none !important; border-right: none !important;
         padding: 0 !important; margin: 0 -16px 0 !important;
         height: 280px; transition: height 0.22s ease;
@@ -110,10 +110,12 @@
       #trip-map { width: 100% !important; height: 100% !important; border-radius: 0 !important; border: none !important; }
       .schedule-sheet {
         position: relative; z-index: 20;
+        width: calc(100% + 32px); max-width: 100vw; box-sizing: border-box;
         background: #fff; border-radius: 22px 22px 0 0;
-        margin: -18px -16px 0; padding: 6px 16px 24px;
+        margin: -18px -16px 0; padding: 6px 12px 24px;
         box-shadow: 0 -6px 20px rgba(17,24,39,0.08);
       }
+      #place-list { width: 100%; min-width: 0; }
       .sheet-handle-wrap {
         display: flex; justify-content: center; align-items: center;
         padding: 10px 0 12px; cursor: ns-resize; touch-action: none; user-select: none;
@@ -200,9 +202,10 @@
       color: #374151; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;
     }
     @media (max-width: 480px) {
-      .timeline-row { grid-template-columns: 40px minmax(0, 1fr); gap: 8px; }
-      .place-item { padding: 11px 12px; }
-      .place-actions-compact { flex-wrap: wrap; max-width: 60px; justify-content: flex-end; }
+      .timeline-row { grid-template-columns: 50px minmax(0, 1fr); gap: 6px; }
+      .dist-pill { font-size: 10px; padding: 2px 5px; }
+      .place-item { padding: 10px 10px; }
+      .place-actions-compact { flex-wrap: wrap; width: 56px; max-width: 56px; justify-content: flex-end; gap: 4px; }
       .icon-btn { width: 26px; height: 26px; font-size: 10px; }
     }
     .icon-btn:hover { background: #f3f4f6; }
