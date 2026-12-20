@@ -215,7 +215,9 @@
       background: rgba(255,255,255,0.96); backdrop-filter: blur(8px);
     }
     #tab-budget .day-pills { background: rgba(244,245,247,0.96); }
-    .day-pill.spy-active { background: #edf0f5; color: var(--text); }
+    .day-pill.spy-active { background: #e8ecf4; color: var(--text); font-weight: 800; }
+    #place-list { padding-bottom: 58vh; }
+    #expense-grouped-list { padding-bottom: 58vh; }
     .budget-day-summary {
       display: flex; flex-direction: column; gap: 12px; width: 100%;
     }
@@ -566,6 +568,49 @@
     .fx-stat-label { font-size: 12px; color: #8b95a1; font-weight: 600; }
     .fx-stat-val { font-size: 19px; font-weight: 900; color: var(--text); margin-top: 6px; letter-spacing: -0.02em; }
 
+    /* Home FX List (TripNote style) */
+    .fx-list-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 13px 4px; border-bottom: 1px solid #f2f4f6; cursor: pointer;
+    }
+    .fx-list-row:last-child { border-bottom: none; }
+    .fx-list-row:hover { background: #f9fafb; border-radius: 10px; }
+    .fx-list-left { display: flex; align-items: center; gap: 12px; }
+    .fx-list-flag { font-size: 26px; width: 32px; text-align: center; }
+    .fx-list-name { font-size: 15px; font-weight: 800; color: var(--text); }
+    .fx-list-code { font-size: 11px; color: #9ca3af; font-weight: 700; margin-top: 1px; }
+    .fx-list-right { text-align: right; }
+    .fx-list-price { font-size: 15px; font-weight: 900; color: var(--text); }
+    .fx-list-pct { font-size: 11px; font-weight: 700; margin-top: 2px; }
+
+    /* Checklist Bag Tabs & Category Cards */
+    .bag-tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+    .bag-tab {
+      flex: 1; padding: 11px 12px; border-radius: 14px; background: #fff;
+      border: 1.5px solid var(--border); font-size: 14px; font-weight: 800; color: var(--muted);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .bag-tab.active { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); }
+    .check-cat-card { margin-bottom: 12px; }
+    .check-cat-head {
+      display: flex; justify-content: space-between; align-items: center;
+      padding-bottom: 10px; margin-bottom: 4px; border-bottom: 1px solid #f2f4f6;
+    }
+
+    /* City Guide Overlay */
+    .guide-info-box {
+      background: #f8fafc; border-radius: 16px; padding: 16px; margin: 16px 0 20px;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .guide-info-row { display: flex; align-items: center; gap: 12px; font-size: 14px; }
+    .guide-info-label { width: 64px; color: var(--muted); font-weight: 700; flex-shrink: 0; }
+    .guide-info-val { font-weight: 800; color: var(--text); }
+    .guide-spot-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+    .guide-spot-card {
+      background: #f8fafc; border: 1px solid var(--border); border-radius: 14px;
+      padding: 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px;
+    }
+
     /* Dedicated Print View (Full Schedule PDF) */
     #print-view { display: none; }
     @media print {
@@ -671,13 +716,21 @@
     </div>
   </div>
 
-  <!-- Home FX Calculator Sub-tab -->
+  <!-- Home FX Tab (TripNote style: Currency List + Calculator) -->
   <div class="home-stack hidden" id="home-tab-fx">
     <div class="card">
       <div class="section-card-title">
-        <span>💱 실시간 환율 계산기</span>
-        <button class="btn btn-soft btn-sm" onclick="renderHomeFxCalculator(true)">🔄 갱신</button>
+        <span>환율</span>
+        <button class="btn btn-soft btn-sm" onclick="renderHomeFxTab(true)">🔄 갱신</button>
       </div>
+      <div class="muted" style="font-size:12px; font-weight:700; margin-bottom:6px;">내 여행</div>
+      <div id="fx-tab-my-list"></div>
+      <div class="muted" style="font-size:12px; font-weight:700; margin:14px 0 6px;">전체 (클릭 시 추이 그래프)</div>
+      <div id="fx-tab-all-list"></div>
+    </div>
+
+    <div class="card">
+      <div class="section-card-title"><span>💱 간편 환율 계산기</span></div>
       <div class="form-row">
         <div class="form-group">
           <label>통화 선택</label>
@@ -685,8 +738,12 @@
             <option value="JPY">🇯🇵 일본 JPY (엔)</option>
             <option value="USD">🇺🇸 미국 USD (달러)</option>
             <option value="EUR">🇪🇺 유럽 EUR (유로)</option>
+            <option value="CNY">🇨🇳 중국 CNY (위안)</option>
+            <option value="TWD">🇹🇼 대만 TWD (달러)</option>
+            <option value="HKD">🇭🇰 홍콩 HKD (달러)</option>
             <option value="THB">🇹🇭 태국 THB (바트)</option>
             <option value="VND">🇻🇳 베트남 VND (동)</option>
+            <option value="AUD">🇦🇺 호주 AUD (달러)</option>
           </select>
         </div>
         <div class="form-group">
@@ -829,35 +886,33 @@
     <div id="expense-grouped-list"></div>
   </section>
 
-  <!-- TAB 3: CHECKLIST (준비물) -->
+  <!-- TAB 3: CHECKLIST (준비물 - TripNote 가방별 + 카테고리별 분류) -->
   <section id="tab-checklist" class="hidden" style="max-width:760px; margin:0 auto; padding-top:6px;">
-    <div class="card check-header-card">
+    <div class="bag-tabs">
+      <button type="button" class="bag-tab active" id="bag-tab-small" onclick="selectChecklistBag('small')">
+        <span>🎒 작은 가방</span>
+        <span id="bag-cnt-small" style="font-size:12px;">0 / 0</span>
+      </button>
+      <button type="button" class="bag-tab" id="bag-tab-luggage" onclick="selectChecklistBag('luggage')">
+        <span>🧳 수하물</span>
+        <span id="bag-cnt-luggage" style="font-size:12px;">0 / 0</span>
+      </button>
+    </div>
+
+    <div class="card check-header-card" style="padding:14px 18px;">
       <div style="display:flex; justify-content:space-between; align-items:center;">
-        <div style="display:flex; align-items:center; gap:8px;">
-          <span style="font-size:22px;">🎒</span>
-          <strong style="font-size:18px; font-weight:900;">여행 준비물</strong>
-        </div>
-        <span id="check-progress-text" style="font-size:15px; font-weight:800; color:var(--muted);">0 / 0</span>
+        <span class="muted" style="font-size:12px; font-weight:700;">전체 준비 진행률</span>
+        <span id="check-progress-text" style="font-size:14px; font-weight:800; color:var(--primary);">0 / 0</span>
       </div>
       <div class="progress-wrap"><div id="check-progress-bar" class="progress-bar" style="width:0%"></div></div>
     </div>
 
     <div style="display:flex; justify-content:space-between; align-items:center; padding:0 4px 10px;">
-      <span class="muted" style="font-size:12px;">체크한 준비물은 일행과 실시간 동기화됩니다</span>
+      <button class="btn btn-soft btn-sm edit-only" onclick="applyDefaultChecklist()">✨ 기본 준비물 채우기</button>
       <span id="check-weather-badge" style="font-size:12px; font-weight:800; color:var(--primary);"></span>
     </div>
 
-    <div class="card">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; padding-bottom:10px; border-bottom:1px solid #f2f4f6;">
-        <strong style="font-size:16px;">필수품 & 챙길 것</strong>
-        <button class="btn btn-soft btn-sm edit-only" onclick="applyDefaultChecklist()">✨ 기본 필수품 채우기</button>
-      </div>
-      <div id="check-list"></div>
-      <div class="edit-only" style="display:flex; gap:8px; margin-top:14px; padding-top:12px; border-top:1px solid #f2f4f6;">
-        <input id="new-check-input" placeholder="+ 준비물 추가하기 (예: 돼지코, 보조배터리)" onkeydown="if(event.key==='Enter') addCheckItem()" />
-        <button class="btn btn-primary" onclick="addCheckItem()">추가</button>
-      </div>
-    </div>
+    <div id="check-list"></div>
   </section>
 
   <!-- TAB 4: SETTINGS (여행 설정 - TripNote style) -->
@@ -890,6 +945,10 @@
         </button>
         <button class="settings-row" onclick="openBookingsModal()">
           <span>🎫 예약 보관함 (항공 · 숙소 · 티켓)</span>
+          <span class="settings-arrow">›</span>
+        </button>
+        <button class="settings-row" onclick="openCityGuide()">
+          <span>📖 도시 가이드 (전압 · 언어 · 추천 장소)</span>
           <span class="settings-arrow">›</span>
         </button>
       </div>
@@ -1263,8 +1322,12 @@
       <option value="JPY">JPY ⌄</option>
       <option value="USD">USD ⌄</option>
       <option value="EUR">EUR ⌄</option>
+      <option value="CNY">CNY ⌄</option>
+      <option value="TWD">TWD ⌄</option>
+      <option value="HKD">HKD ⌄</option>
       <option value="THB">THB ⌄</option>
       <option value="VND">VND ⌄</option>
+      <option value="AUD">AUD ⌄</option>
     </select>
     <span style="width:36px;"></span>
   </div>
@@ -1293,6 +1356,16 @@
       </div>
     </div>
   </div>
+</div>
+
+<!-- CITY GUIDE OVERLAY (TripNote style) -->
+<div id="modal-city-guide" class="detail-overlay">
+  <div class="detail-header">
+    <button class="detail-back-btn" onclick="closeDetailOverlay('modal-city-guide')">‹</button>
+    <span class="detail-title">도시 가이드</span>
+    <span style="width:36px;"></span>
+  </div>
+  <div class="detail-body" id="city-guide-body"></div>
 </div>
 
 <!-- DEDICATED FULL-ITINERARY PRINT CONTAINER -->
@@ -1335,14 +1408,22 @@
   let domesticMapPref = localStorage.getItem(DOMESTIC_MAP_KEY) || "google";
 
   const DEFAULT_CHECKLIST = [
-    { text: "여권", tip: "사진 찍어두기" },
-    { text: "트래블카드", tip: "또는 신용카드" },
-    { text: "현지 화폐", tip: "미리 환전" },
-    { text: "항공권 티켓", tip: "얼리체크인 확인" },
-    { text: "여행자 보험", tip: "가입 확인" },
-    { text: "데이터 이용", tip: "유심, eSIM, 로밍" },
-    { text: "보조배터리 · 어댑터", tip: "110V 돼지코 확인" }
+    { bag: "small", cat: "필수품", text: "여권", tip: "사진 찍어두기" },
+    { bag: "small", cat: "필수품", text: "트래블카드", tip: "또는 신용카드" },
+    { bag: "small", cat: "필수품", text: "현지 화폐", tip: "미리 환전" },
+    { bag: "small", cat: "필수품", text: "항공권 티켓", tip: "얼리체크인 확인" },
+    { bag: "small", cat: "필수품", text: "여행자 보험", tip: "가입 확인" },
+    { bag: "small", cat: "필수품", text: "데이터 이용", tip: "유심, eSIM, 로밍" },
+    { bag: "small", cat: "전자기기", text: "여행용 어댑터", tip: "110V 돼지코 확인" },
+    { bag: "small", cat: "전자기기", text: "보조배터리", tip: "강화된 기내 반입 규정 확인" },
+    { bag: "small", cat: "전자기기", text: "휴대폰 충전기 · 케이블", tip: "" },
+    { bag: "luggage", cat: "샤워 용품", text: "칫솔 · 치약", tip: "" },
+    { bag: "luggage", cat: "샤워 용품", text: "클렌징폼 · 세안도구", tip: "" },
+    { bag: "luggage", cat: "샤워 용품", text: "샴푸 · 바디워시", tip: "숙소 어메니티 확인" },
+    { bag: "luggage", cat: "나머지", text: "상비약 · 소화제", tip: "" },
+    { bag: "luggage", cat: "나머지", text: "여벌 옷 · 속옷", tip: "" }
   ];
+  let currentCheckBag = "small";
 
   (function captureInviteParams() {
     const params = new URLSearchParams(location.search);
@@ -1384,8 +1465,8 @@
     { name: "OSM", url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png" }
   ];
   const DAY_COLORS = ["#f472b6", "#3b6cf5", "#fb923c", "#10b981", "#8b5cf6", "#0ea5e9"];
-  const CURRENCY_LABELS = { JPY: "JPY (엔)", KRW: "KRW (원)", USD: "USD (달러)", EUR: "EUR (유로)", THB: "THB (바트)", VND: "VND (동)" };
-  const CURRENCY_FLAGS = { JPY: "🇯🇵", KRW: "🇰🇷", USD: "🇺🇸", EUR: "🇪🇺", THB: "🇹🇭", VND: "🇻🇳" };
+  const CURRENCY_LABELS = { JPY: "JPY (엔)", KRW: "KRW (원)", USD: "USD (달러)", EUR: "EUR (유로)", CNY: "CNY (위안)", TWD: "TWD (대만달러)", HKD: "HKD (홍콩달러)", THB: "THB (바트)", VND: "VND (동)", AUD: "AUD (호주달러)" };
+  const CURRENCY_FLAGS = { JPY: "🇯🇵", KRW: "🇰🇷", USD: "🇺🇸", EUR: "🇪🇺", CNY: "🇨🇳", TWD: "🇹🇼", HKD: "🇭🇰", THB: "🇹🇭", VND: "🇻🇳", AUD: "🇦🇺" };
   let liveRatesCache = { KRW: 1 };
   let liveRatesFetchedAt = 0;
 
@@ -1583,7 +1664,7 @@
     document.querySelectorAll("#home-bottom-nav .bnav-item").forEach(b => {
       b.classList.toggle("active", b.dataset.hnav === tab);
     });
-    if (tab === "fx") renderHomeFxCalculator(false);
+    if (tab === "fx") { renderHomeFxTab(false); renderHomeFxCalculator(false); }
     if (tab === "settings") renderDomesticMapPref();
   }
 
@@ -1694,8 +1775,8 @@
   const fxSeriesCache = {};
   let fxDetailCur = "JPY";
   let fxDetailDays = 30;
-  const CURRENCY_UNIT_TEXT = { JPY: "100엔", USD: "1달러", EUR: "1유로", THB: "1바트", VND: "100동" };
-  const CURRENCY_UNIT_SUFFIX = { JPY: "엔", USD: "달러", EUR: "유로", THB: "바트", VND: "동" };
+  const CURRENCY_UNIT_TEXT = { JPY: "100엔", USD: "1달러", EUR: "1유로", CNY: "1위안", TWD: "1대만달러", HKD: "1홍콩달러", THB: "1바트", VND: "100동", AUD: "1호주달러" };
+  const CURRENCY_UNIT_SUFFIX = { JPY: "엔", USD: "달러", EUR: "유로", CNY: "위안", TWD: "TWD", HKD: "HKD", THB: "바트", VND: "동", AUD: "AUD" };
 
   async function fetchFxSeries(cur, days = 30) {
     const unit = (cur === "JPY" || cur === "VND") ? 100 : 1;
@@ -1819,8 +1900,70 @@
     }).join("");
   }
 
-  function openFxDetail() {
-    fxDetailCur = HOME_FX_LIST[homeFxIdx] || "JPY";
+  const ALL_FX_TAB_ITEMS = [
+    { cur: "JPY", name: "엔", unit: 100 },
+    { cur: "USD", name: "달러", unit: 1 },
+    { cur: "EUR", name: "유로", unit: 1 },
+    { cur: "VND", name: "동", unit: 100 },
+    { cur: "CNY", name: "위안", unit: 1 },
+    { cur: "TWD", name: "대만 달러", unit: 1 },
+    { cur: "HKD", name: "홍콩 달러", unit: 1 },
+    { cur: "THB", name: "바트", unit: 1 },
+    { cur: "AUD", name: "호주 달러", unit: 1 }
+  ];
+
+  async function renderHomeFxTab(force = false) {
+    if (force) {
+      Object.keys(fxSeriesCache).forEach(k => delete fxSeriesCache[k]);
+      liveRatesFetchedAt = 0;
+    }
+    const up = getUpcomingTrip();
+    const myCurs = new Set(["USD"]);
+    if (up && up.currency && up.currency !== "KRW") myCurs.add(up.currency);
+    else myCurs.add("JPY");
+
+    const myItems = ALL_FX_TAB_ITEMS.filter(x => myCurs.has(x.cur));
+    const otherItems = ALL_FX_TAB_ITEMS.filter(x => !myCurs.has(x.cur));
+
+    const renderList = async (items, elId) => {
+      const el = document.getElementById(elId);
+      if (!el) return;
+      el.innerHTML = items.map(it => `
+        <div class="fx-list-row" onclick="openFxDetail('${it.cur}')">
+          <div class="fx-list-left">
+            <span class="fx-list-flag">${CURRENCY_FLAGS[it.cur] || "💱"}</span>
+            <div>
+              <div class="fx-list-name">${it.name}</div>
+              <div class="fx-list-code">${it.cur}${it.unit > 1 ? " " + it.unit : ""}</div>
+            </div>
+          </div>
+          <div class="fx-list-right" id="fx-row-${it.cur}">
+            <div class="fx-list-price muted">조회 중...</div>
+          </div>
+        </div>`).join("");
+
+      for (const it of items) {
+        fetchFxSeries(it.cur, 30).then(series => {
+          const cell = document.getElementById(`fx-row-${it.cur}`);
+          if (!cell) return;
+          if (!series) { cell.innerHTML = `<div class="fx-list-price muted">-</div>`; return; }
+          const vals = series.vals;
+          const last = vals[vals.length - 1];
+          let pctHtml = `<div class="fx-list-pct muted">실시간</div>`;
+          if (vals.length >= 2) {
+            const pct = ((last - vals[0]) / vals[0]) * 100;
+            pctHtml = `<div class="fx-list-pct ${pct < 0 ? 'fx-down' : 'fx-up'}">${pct < 0 ? '▼' : '▲'} ${Math.abs(pct).toFixed(1)}%</div>`;
+          }
+          cell.innerHTML = `<div class="fx-list-price">${last.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}원</div>${pctHtml}`;
+        });
+      }
+    };
+    renderList(myItems, "fx-tab-my-list");
+    renderList(otherItems, "fx-tab-all-list");
+  }
+
+  function openFxDetail(curOverride = null) {
+    fxDetailCur = curOverride || HOME_FX_LIST[homeFxIdx] || "JPY";
     fxDetailDays = 30;
     document.getElementById("fxd-cur-select").value = fxDetailCur;
     document.getElementById("modal-fx-detail").classList.add("open");
@@ -2475,7 +2618,7 @@
     const days = getDaysCount(trip);
     const pills = [
       `<button class="day-pill cand-pill ${currentDay===-1?'active':''}" onclick="selectDay(-1)">⭐ 후보</button>`,
-      `<button class="day-pill ${currentDay===0?'active':''}" onclick="selectDay(0)"><span class="dots-multi"><i style="background:#f472b6"></i><i style="background:#3b6cf5"></i><i style="background:#fb923c"></i><i style="background:#10b981"></i></span> 전체</button>`
+      `<button class="day-pill ${currentDay===0?'active':''}" data-day-pill="0" onclick="selectDay(0)"><span class="dots-multi"><i style="background:#f472b6"></i><i style="background:#3b6cf5"></i><i style="background:#fb923c"></i><i style="background:#10b981"></i></span> 전체</button>`
     ];
     for (let d = 1; d <= days; d++) {
       const color = DAY_COLORS[(d - 1) % DAY_COLORS.length];
@@ -3561,26 +3704,91 @@
     await window.upsertLocalTrip(trip, true);
   }
 
-  /* CHECKLIST (TripNote style) */
+  /* CHECKLIST (TripNote style: Bag Tabs + Category Cards) */
+  function selectChecklistBag(bag) {
+    currentCheckBag = bag;
+    document.getElementById("bag-tab-small").classList.toggle("active", bag === "small");
+    document.getElementById("bag-tab-luggage").classList.toggle("active", bag === "luggage");
+    const trip = getCurrentTrip();
+    if (trip) renderChecklist(trip);
+  }
+
   function renderChecklist(trip) {
     const el = document.getElementById("check-list");
-    const list = trip.checklist || [];
+    const list = (trip.checklist || []).map(c => ({
+      ...c,
+      bag: c.bag || "small",
+      cat: c.cat || "필수품"
+    }));
+
+    const smallItems = list.filter(c => c.bag === "small");
+    const lugItems = list.filter(c => c.bag === "luggage");
+    document.getElementById("bag-cnt-small").textContent = `${smallItems.filter(c => c.done).length} / ${smallItems.length}`;
+    document.getElementById("bag-cnt-luggage").textContent = `${lugItems.filter(c => c.done).length} / ${lugItems.length}`;
+
     const doneCnt = list.filter(c => c.done).length;
     const pct = list.length ? Math.round((doneCnt / list.length) * 100) : 0;
     document.getElementById("check-progress-text").textContent = `${doneCnt} / ${list.length}`;
     document.getElementById("check-progress-bar").style.width = pct + "%";
 
-    el.innerHTML = list.length ? list.map(c => `
-      <div class="row-item">
-        <div style="display:flex; align-items:center; gap:12px; cursor:${canEdit() ? 'pointer' : 'default'}; flex:1;" onclick="${canEdit() ? `toggleCheck('${c.id}')` : ''}">
-          <span class="check-circle ${c.done ? 'done' : ''}">${c.done ? '✓' : ''}</span>
-          <div>
-            <div style="${c.done ? 'text-decoration:line-through; color:var(--muted);' : 'font-weight:700; font-size:15px;'}">${c.text}</div>
-            ${c.tip ? `<div class="check-tip">${c.tip}</div>` : ""}
+    const bagItems = list.filter(c => c.bag === currentCheckBag);
+    const defaultCats = currentCheckBag === "small" ? ["필수품", "전자기기"] : ["샤워 용품", "나머지"];
+    const catOrder = [...defaultCats];
+    bagItems.forEach(c => { if (!catOrder.includes(c.cat)) catOrder.push(c.cat); });
+
+    el.innerHTML = catOrder.map(cat => {
+      const cItems = bagItems.filter(c => c.cat === cat);
+      const cDone = cItems.filter(c => c.done).length;
+      const rowsHtml = cItems.length ? cItems.map(c => `
+        <div class="row-item">
+          <div style="display:flex; align-items:center; gap:12px; cursor:${canEdit() ? 'pointer' : 'default'}; flex:1;" onclick="${canEdit() ? `toggleCheck('${c.id}')` : ''}">
+            <span class="check-circle ${c.done ? 'done' : ''}">${c.done ? '✓' : ''}</span>
+            <div>
+              <div style="${c.done ? 'text-decoration:line-through; color:var(--muted);' : 'font-weight:700; font-size:15px;'}">${c.text}</div>
+              ${c.tip ? `<div class="check-tip">${c.tip}</div>` : ""}
+            </div>
           </div>
-        </div>
-        <button class="icon-btn danger edit-only" onclick="deleteCheck('${c.id}')">✕</button>
-      </div>`).join("") : `<div class="empty-dashed">등록된 준비물이 없습니다.<br>위의 <b>✨ 기본 필수품 채우기</b>를 눌러보세요!</div>`;
+          <button class="icon-btn danger edit-only" onclick="deleteCheck('${c.id}')">✕</button>
+        </div>`).join("") : `<div class="muted" style="padding:10px 0; font-size:12px;">항목이 없습니다.</div>`;
+
+      const safeCat = cat.replace(/'/g, "\'");
+      return `
+        <div class="card check-cat-card">
+          <div class="check-cat-head">
+            <strong style="font-size:16px;">${cat}</strong>
+            <span class="muted" style="font-size:13px; font-weight:700;">${cDone} / ${cItems.length}</span>
+          </div>
+          ${rowsHtml}
+          <button type="button" class="edit-only" style="margin-top:8px; color:var(--primary); font-weight:800; font-size:13px; padding:6px 2px;" onclick="addCheckItemPrompt('${safeCat}')">+ 추가하기</button>
+        </div>`;
+    }).join("") + `
+      <div class="edit-only" style="text-align:center; margin-top:4px;">
+        <button type="button" class="btn btn-outline btn-sm" onclick="addCheckCategoryPrompt()">+ 구분 추가하기</button>
+      </div>`;
+  }
+
+  async function addCheckItemPrompt(cat) {
+    if (!canEdit()) return;
+    const text = prompt(`[${cat}] 추가할 준비물을 입력하세요:`);
+    if (!text || !text.trim()) return;
+    const trip = getCurrentTrip();
+    if (!trip) return;
+    trip.checklist.push({ id: "c_" + Date.now(), bag: currentCheckBag, cat, text: text.trim(), tip: "", done: false });
+    renderTripDetail();
+    await window.upsertLocalTrip(trip, true);
+  }
+
+  async function addCheckCategoryPrompt() {
+    if (!canEdit()) return;
+    const cat = prompt("새 구분(카테고리) 이름을 입력하세요 (예: 의류, 화장품):");
+    if (!cat || !cat.trim()) return;
+    const text = prompt(`[${cat.trim()}] 첫 번째 준비물을 입력하세요:`);
+    if (!text || !text.trim()) return;
+    const trip = getCurrentTrip();
+    if (!trip) return;
+    trip.checklist.push({ id: "c_" + Date.now(), bag: currentCheckBag, cat: cat.trim(), text: text.trim(), tip: "", done: false });
+    renderTripDetail();
+    await window.upsertLocalTrip(trip, true);
   }
 
   async function applyDefaultChecklist() {
@@ -3591,27 +3799,16 @@
     let added = 0;
     DEFAULT_CHECKLIST.forEach((item, i) => {
       if (!existingNames.has(item.text)) {
-        trip.checklist.push({ id: "c_" + Date.now() + "_" + i, text: item.text, tip: item.tip, done: false });
+        trip.checklist.push({ id: "c_" + Date.now() + "_" + i, bag: item.bag, cat: item.cat, text: item.text, tip: item.tip, done: false });
         added++;
       }
     });
-    if (!added) return toast("기본 필수품이 이미 모두 들어있습니다!");
+    if (!added) return toast("기본 준비물이 이미 모두 들어있습니다!");
     renderTripDetail();
     await window.upsertLocalTrip(trip, true);
-    toast(`✨ 기본 필수품 ${added}개가 추가되었습니다!`);
+    toast(`✨ 기본 준비물 ${added}개가 추가되었습니다!`);
   }
 
-  async function addCheckItem() {
-    if (!canEdit()) return;
-    const input = document.getElementById("new-check-input");
-    const text = input.value.trim();
-    const trip = getCurrentTrip();
-    if (!trip || !text) return;
-    trip.checklist.push({ id: "c_" + Date.now(), text, tip: "", done: false });
-    input.value = "";
-    renderTripDetail();
-    await window.upsertLocalTrip(trip, true);
-  }
   async function toggleCheck(id) {
     if (!canEdit()) return;
     const trip = getCurrentTrip();
@@ -3621,6 +3818,7 @@
     renderTripDetail();
     await window.upsertLocalTrip(trip, true);
   }
+
   async function deleteCheck(id) {
     if (!canEdit()) return;
     const trip = getCurrentTrip();
@@ -3628,6 +3826,117 @@
     trip.checklist = trip.checklist.filter(c => c.id !== id);
     renderTripDetail();
     await window.upsertLocalTrip(trip, true);
+  }
+
+  /* CITY GUIDE (TripNote style) */
+  const CITY_GUIDES = {
+    "사가": {
+      headline: "온천과 도자기 마을이 이어진 고장",
+      desc: "후쿠오카와 나가사키 사이에 있는 사가현. 우레시노와 다케오의 온천 숙소에서 여유롭게 머물며 온천두부와 사가규, 도자기 마을 아리타를 함께 즐기기 좋습니다.",
+      voltage: "100V (돼지코 필요)", lang: "일본어", money: "엔 (JPY)", visa: "90일 무비자",
+      spots: [
+        { name: "유토쿠 이나리 신사", cat: "관광", lat: 33.0736, lng: 130.1086 },
+        { name: "다케오 시립 도서관", cat: "관광", lat: 33.1904, lng: 130.0252 },
+        { name: "미후네야마 라쿠엔", cat: "관광", lat: 33.1823, lng: 130.0177 },
+        { name: "가라쓰 성", cat: "관광", lat: 33.4536, lng: 129.9781 }
+      ]
+    },
+    "도쿄": {
+      headline: "트렌드와 전통이 공존하는 대도시",
+      desc: "시부야·신주쿠의 화려한 야경부터 아사쿠사·긴자의 미식과 쇼핑까지 다채로운 매력을 즐길 수 있습니다.",
+      voltage: "100V (돼지코 필요)", lang: "일본어", money: "엔 (JPY)", visa: "90일 무비자",
+      spots: [
+        { name: "시부야 스카이", cat: "관광", lat: 35.6585, lng: 139.7022 },
+        { name: "센소지 아사쿠사", cat: "관광", lat: 35.7148, lng: 139.7967 },
+        { name: "도쿄 타워", cat: "관광", lat: 35.6586, lng: 139.7454 },
+        { name: "긴자 식스", cat: "쇼핑", lat: 35.6696, lng: 139.7640 }
+      ]
+    },
+    "오사카": {
+      headline: "일본 최고의 식도락과 활기찬 거리",
+      desc: "도톤보리 야경과 다코야키·오코노미야키 등 먹거리 천국. 교토·나라 근교 여행의 거점으로도 좋습니다.",
+      voltage: "100V (돼지코 필요)", lang: "일본어", money: "엔 (JPY)", visa: "90일 무비자",
+      spots: [
+        { name: "오사카 성", cat: "관광", lat: 34.6873, lng: 135.5262 },
+        { name: "도톤보리", cat: "맛집", lat: 34.6687, lng: 135.5013 },
+        { name: "유니버설 스튜디오 재팬", cat: "관광", lat: 34.6654, lng: 135.4323 },
+        { name: "우메다 스카이 빌딩", cat: "관광", lat: 34.7053, lng: 135.4897 }
+      ]
+    },
+    "후쿠오카": {
+      headline: "가깝고 맛있는 규슈 여행의 관문",
+      desc: "돈코츠 라멘과 모츠나베, 하카타·텐진 쇼핑을 즐기고 유후인·벳푸 온천으로 떠나기 좋은 도시입니다.",
+      voltage: "100V (돼지코 필요)", lang: "일본어", money: "엔 (JPY)", visa: "90일 무비자",
+      spots: [
+        { name: "오호리 공원", cat: "관광", lat: 33.5861, lng: 130.3764 },
+        { name: "캐널시티 하카타", cat: "쇼핑", lat: 33.5898, lng: 130.4108 },
+        { name: "다자이후 텐만구", cat: "관광", lat: 33.5215, lng: 130.5348 },
+        { name: "모모치 해변", cat: "관광", lat: 33.5932, lng: 130.3515 }
+      ]
+    },
+    "제주": {
+      headline: "푸른 바다와 오름이 어우러진 힐링 섬",
+      desc: "애월·협재 바다 카페 투어부터 성산일출봉, 서귀포 흑돼지와 회까지 사계절 매력적인 국내 대표 여행지입니다.",
+      voltage: "220V", lang: "한국어", money: "원 (KRW)", visa: "국내 여행",
+      spots: [
+        { name: "성산일출봉", cat: "관광", lat: 33.4581, lng: 126.9425 },
+        { name: "협재 해수욕장", cat: "관광", lat: 33.3943, lng: 126.2397 },
+        { name: "우도", cat: "관광", lat: 33.5065, lng: 126.9532 },
+        { name: "동문재래시장", cat: "맛집", lat: 33.5121, lng: 126.5282 }
+      ]
+    }
+  };
+
+  function openCityGuide() {
+    const trip = getCurrentTrip();
+    if (!trip) return;
+    const cityKey = trip.city || detectCityFromTitle(trip.title) || "사가";
+    const guide = CITY_GUIDES[cityKey] || {
+      headline: `${cityKey} 여행 가이드`,
+      desc: `${trip.title} 여행의 기본 정보입니다. 추천 장소는 구글 지도에서 바로 찾아 후보에 담아보세요.`,
+      voltage: trip.currency === "JPY" ? "100V (돼지코 필요)" : (trip.currency === "KRW" ? "220V" : "현지 전압 확인"),
+      lang: trip.currency === "JPY" ? "일본어" : (trip.currency === "KRW" ? "한국어" : "현지어 / 영어"),
+      money: CURRENCY_LABELS[trip.currency] || trip.currency || "KRW",
+      visa: trip.currency === "KRW" ? "국내 여행" : "입국 규정 확인",
+      spots: []
+    };
+
+    const spotsHtml = guide.spots.length ? `
+      <strong style="font-size:16px; display:block; margin-top:6px;">추천 장소</strong>
+      <div class="guide-spot-grid">
+        ${guide.spots.map(s => `
+          <div class="guide-spot-card">
+            <div>
+              <div style="font-weight:800; font-size:14px;">${s.name}</div>
+              <div class="muted" style="font-size:11px; margin-top:2px;">${s.cat}</div>
+            </div>
+            <button type="button" class="btn btn-soft btn-sm edit-only" style="justify-content:center;" onclick="addGuideSpotToCandidate('${s.name.replace(/'/g, "\'")}', '${s.cat}', ${s.lat}, ${s.lng})">⭐ 후보에 담기</button>
+          </div>
+        `).join("")}
+      </div>` : "";
+
+    document.getElementById("city-guide-body").innerHTML = `
+      <div class="detail-city-pill">${getTripIcon(trip)} ${cityKey}</div>
+      <h2 style="font-size:20px; font-weight:900; letter-spacing:-0.02em; margin-bottom:8px;">${guide.headline}</h2>
+      <p class="muted" style="font-size:14px; line-height:1.6;">${guide.desc}</p>
+      <div class="guide-info-box">
+        <div class="guide-info-row"><span class="guide-info-label">⚡ 전압</span><span class="guide-info-val">${guide.voltage}</span></div>
+        <div class="guide-info-row"><span class="guide-info-label">💬 언어</span><span class="guide-info-val">${guide.lang}</span></div>
+        <div class="guide-info-row"><span class="guide-info-label">💴 화폐</span><span class="guide-info-val">${guide.money}</span></div>
+        <div class="guide-info-row"><span class="guide-info-label">🛂 비자</span><span class="guide-info-val">${guide.visa}</span></div>
+      </div>
+      ${spotsHtml}
+    `;
+    document.getElementById("modal-city-guide").classList.add("open");
+  }
+
+  async function addGuideSpotToCandidate(name, cat, lat, lng) {
+    if (!canEdit()) return;
+    const trip = getCurrentTrip();
+    if (!trip) return;
+    trip.places.push({ id: "p_" + Date.now(), day: -1, time: "", name, cat, memo: "도시 가이드 추천", lat, lng, photos: [] });
+    await window.upsertLocalTrip(trip, true);
+    toast(`⭐ '${name}'을(를) 후보 장소에 담았습니다!`);
   }
 
   /* SHARE & IMPORT */
@@ -3726,34 +4035,70 @@
 
   // Scroll-spy for Schedule & Budget day pills (TripNote style)
   let scrollSpyTicking = false;
+  let lastSpyScheduleDay = null;
+  let lastSpyBudgetDay = null;
+
+  function centerPillHorizontally(container, pill) {
+    if (!container || !pill) return;
+    const targetLeft = pill.offsetLeft - (container.clientWidth / 2) + (pill.clientWidth / 2);
+    container.scrollTo({ left: Math.max(0, targetLeft), behavior: "smooth" });
+  }
+
   window.addEventListener("scroll", () => {
     if (scrollSpyTicking || !window.currentTripId) return;
     scrollSpyTicking = true;
     requestAnimationFrame(() => {
       scrollSpyTicking = false;
-      const anchorY = 140;
+      const atBottom = (window.innerHeight + window.scrollY) >= (document.documentElement.scrollHeight - 28);
+
       if (currentTab === "schedule" && currentDay === 0) {
+        const pillsBar = document.getElementById("day-pills");
         const sections = Array.from(document.querySelectorAll("[data-day-section]"));
+        if (!pillsBar || !sections.length) return;
+        const anchorY = pillsBar.getBoundingClientRect().bottom + 32;
         let activeD = null;
-        for (const sec of sections) {
-          if (sec.getBoundingClientRect().top <= anchorY) activeD = sec.dataset.daySection;
+        if (atBottom) {
+          activeD = sections[sections.length - 1].dataset.daySection;
+        } else {
+          for (const sec of sections) {
+            if (sec.getBoundingClientRect().top <= anchorY) activeD = sec.dataset.daySection;
+          }
         }
-        document.querySelectorAll("#day-pills [data-day-pill]").forEach(pill => {
-          const isMatch = activeD && pill.dataset.dayPill === activeD;
-          pill.classList.toggle("spy-active", !!isMatch);
-          if (isMatch) pill.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+        const allPill = pillsBar.querySelector('[data-day-pill="0"]');
+        if (allPill) allPill.classList.toggle("active", !activeD);
+        pillsBar.querySelectorAll('[data-day-pill]:not([data-day-pill="0"])').forEach(pill => {
+          const isMatch = !!activeD && pill.dataset.dayPill === activeD;
+          pill.classList.toggle("spy-active", isMatch);
+          if (isMatch && lastSpyScheduleDay !== activeD) {
+            lastSpyScheduleDay = activeD;
+            centerPillHorizontally(pillsBar, pill);
+          }
         });
+        if (!activeD) lastSpyScheduleDay = null;
       } else if (currentTab === "budget" && currentBudgetDay === -1) {
+        const pillsBar = document.getElementById("budget-day-pills");
         const sections = Array.from(document.querySelectorAll("[data-bday-section]"));
+        if (!pillsBar || !sections.length) return;
+        const anchorY = pillsBar.getBoundingClientRect().bottom + 36;
         let activeD = null;
-        for (const sec of sections) {
-          if (sec.getBoundingClientRect().top <= anchorY + 40) activeD = sec.dataset.bdaySection;
+        if (atBottom) {
+          activeD = sections[sections.length - 1].dataset.bdaySection;
+        } else {
+          for (const sec of sections) {
+            if (sec.getBoundingClientRect().top <= anchorY) activeD = sec.dataset.bdaySection;
+          }
         }
-        document.querySelectorAll("#budget-day-pills [data-bday-pill]").forEach(pill => {
+        const allPill = pillsBar.querySelector('[data-bday-pill="-1"]');
+        if (allPill) allPill.classList.toggle("active", activeD === null);
+        pillsBar.querySelectorAll('[data-bday-pill]:not([data-bday-pill="-1"])').forEach(pill => {
           const isMatch = activeD !== null && pill.dataset.bdayPill === activeD;
-          pill.classList.toggle("spy-active", !!isMatch);
-          if (isMatch) pill.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+          pill.classList.toggle("spy-active", isMatch);
+          if (isMatch && lastSpyBudgetDay !== activeD) {
+            lastSpyBudgetDay = activeD;
+            centerPillHorizontally(pillsBar, pill);
+          }
         });
+        if (activeD === null) lastSpyBudgetDay = null;
       }
     });
   }, { passive: true });
