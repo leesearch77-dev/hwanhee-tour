@@ -763,6 +763,29 @@
     }
     .gallery-thumb.active { opacity: 1; border-color: var(--primary); }
 
+    /* Map Pin Scroll-Sync Highlight (TripNote style) */
+    .map-pin-wrap {
+      position: relative; display: flex; flex-direction: column; align-items: center;
+    }
+    .map-pin-dot {
+      width: 26px; height: 26px; border-radius: 50%; color: #fff;
+      font-weight: 800; font-size: 12px; display: flex; align-items: center; justify-content: center;
+      border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .map-pin-wrap.active .map-pin-dot {
+      transform: scale(1.26);
+      box-shadow: 0 0 0 5px rgba(59,108,245,0.28), 0 4px 12px rgba(0,0,0,0.32);
+    }
+    .map-pin-label {
+      display: none; position: absolute; top: 31px; left: 50%; transform: translateX(-50%);
+      background: rgba(25,31,40,0.92); color: #fff; font-size: 11px; font-weight: 800;
+      padding: 3px 8px; border-radius: 8px; white-space: nowrap; max-width: 150px;
+      overflow: hidden; text-overflow: ellipsis; box-shadow: 0 3px 10px rgba(0,0,0,0.22);
+      pointer-events: none;
+    }
+    .map-pin-wrap.active .map-pin-label { display: block; }
+
     /* Dedicated Print View (Full Schedule PDF) */
     #print-view { display: none; }
     @media print {
@@ -1630,7 +1653,7 @@
   let currentDay = 0; // 0: 전체, -1: 후보, 1..N: 일차
   let currentBudgetDay = -1; // -1: 전체, 0: 여행 준비, 1..N: 일차
   let mainMap = null, pickerMap = null, pickerMarker = null;
-  let mapMarkers = [], markerById = {}, mapLine = null;
+  let mapMarkers = [], markerById = {}, mapLines = [], currentMapBounds = null, lastScrollFocusPlaceId = null, mapFlyTimer = null;
   let tileIdx = 0;
   let currentTileLayer = null;
   let pendingSaves = 0;
@@ -3307,6 +3330,9 @@
 
   function selectDay(d) {
     currentDay = d;
+    lastScrollFocusPlaceId = null;
+    const sa = document.getElementById("sheet-scroll-area");
+    if (sa) sa.scrollTop = 0;
     if (currentTab !== "schedule") switchTab("schedule");
     renderTripDetail();
   }
@@ -3436,12 +3462,26 @@
   }
   function cycleTileLayer() { tileIdx = (tileIdx + 1) % TILES.length; applyTileLayer(); }
 
+  function highlightMapPin(activeId) {
+    Object.entries(markerById).forEach(([pid, m]) => {
+      const isAct = !!activeId && pid === activeId;
+      m.setZIndexOffset(isAct ? 1000 : 0);
+      const el = m.getElement && m.getElement();
+      if (el) {
+        const wrap = el.querySelector(".map-pin-wrap");
+        if (wrap) wrap.classList.toggle("active", isAct);
+      }
+    });
+  }
+
   function renderMap() {
     if (!mainMap) return;
     mapMarkers.forEach(m => mainMap.removeLayer(m));
     mapMarkers = [];
     markerById = {};
-    if (mapLine) { mainMap.removeLayer(mapLine); mapLine = null; }
+    mapLines.forEach(l => mainMap.removeLayer(l));
+    mapLines = [];
+    currentMapBounds = null;
 
     const trip = getCurrentTrip();
     if (!trip) return;
@@ -3451,39 +3491,65 @@
       if (currentDay === 0) return p.day > 0;
       return p.day === currentDay;
     });
-    const coords = [];
 
-    list.forEach((p, i) => {
-      const color = p.day > 0 ? DAY_COLORS[(p.day - 1) % DAY_COLORS.length] : "#3b6cf5";
-      const label = p.day === -1 ? "★" : (i + 1);
+    const coords = [];
+    const dayCoords = {};
+    const dayCounters = {};
+
+    list.forEach((p) => {
+      const d = p.day;
+      dayCounters[d] = (dayCounters[d] || 0) + 1;
+      const color = d > 0 ? DAY_COLORS[(d - 1) % DAY_COLORS.length] : "#3b6cf5";
+      const label = d === -1 ? "★" : dayCounters[d];
+      const safeName = String(p.name || "").replace(/</g, "&lt;").replace(/>/g, "&gt;");
       const icon = L.divIcon({
         className: "",
-        html: `<div style="width:26px;height:26px;border-radius:50%;background:${color};color:#fff;font-weight:800;font-size:12px;display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.3);">${label}</div>`,
+        html: `<div class="map-pin-wrap" data-pin-id="${p.id}"><div class="map-pin-dot" style="background:${color};">${label}</div><span class="map-pin-label">${safeName}</span></div>`,
         iconSize: [26, 26], iconAnchor: [13, 13]
       });
-      const m = L.marker([p.lat, p.lng], { icon }).addTo(mainMap).bindPopup(`<b>${label}. ${p.name}</b><br>${p.time || ""} ${p.memo || ""}`);
+      const m = L.marker([p.lat, p.lng], { icon }).addTo(mainMap).bindPopup(`<b>${label}. ${safeName}</b><br>${p.time || ""} ${p.memo || ""}`);
       mapMarkers.push(m);
       markerById[p.id] = m;
       coords.push([p.lat, p.lng]);
+      if (d > 0) {
+        if (!dayCoords[d]) dayCoords[d] = [];
+        dayCoords[d].push([p.lat, p.lng]);
+      }
     });
 
-    if (coords.length > 1 && currentDay !== -1) {
-      mapLine = L.polyline(coords, { color: "#3b6cf5", weight: 3, dashArray: "6, 8", opacity: 0.85 }).addTo(mainMap);
+    if (currentDay !== -1) {
+      Object.entries(dayCoords).forEach(([dStr, pts]) => {
+        if (pts.length > 1) {
+          const dNum = parseInt(dStr, 10);
+          const color = DAY_COLORS[(dNum - 1) % DAY_COLORS.length];
+          const line = L.polyline(pts, { color, weight: 3, dashArray: "6, 8", opacity: 0.85 }).addTo(mainMap);
+          mapLines.push(line);
+        }
+      });
     }
+
     if (coords.length) {
-      mainMap.fitBounds(L.latLngBounds(coords), { padding: [36, 36], maxZoom: 15 });
+      currentMapBounds = L.latLngBounds(coords);
+      mainMap.fitBounds(currentMapBounds, { padding: [36, 36], maxZoom: 15 });
     } else {
       const { lat, lng } = getTripCoords(trip);
       mainMap.setView([lat, lng], 12);
+    }
+    if (lastScrollFocusPlaceId && markerById[lastScrollFocusPlaceId]) {
+      highlightMapPin(lastScrollFocusPlaceId);
     }
   }
 
   function focusPlace(lat, lng, id = null) {
     if (!lat || !lng) return;
     if (isMobileMapCollapsed) expandMobileMap(300);
+    if (id) {
+      lastScrollFocusPlaceId = id;
+      highlightMapPin(id);
+    }
     if (mainMap) {
       setTimeout(() => {
-        mainMap.flyTo([lat, lng], 15, { duration: 0.55 });
+        mainMap.flyTo([lat, lng], 15, { duration: 0.5 });
         if (id && markerById[id]) markerById[id].openPopup();
       }, isMobileMapCollapsed ? 180 : 10);
     }
@@ -4803,20 +4869,81 @@
     container.scrollTo({ left: Math.max(0, targetLeft), behavior: "smooth" });
   }
 
-  function runScheduleScrollSpy() {
-    if (!window.currentTripId || currentTab !== "schedule" || currentDay !== 0) return;
-    const pillsBar = document.getElementById("day-pills");
-    const sections = Array.from(document.querySelectorAll("[data-day-section]"));
-    if (!pillsBar || !sections.length) return;
+  function syncMapToScroll(scrollEl, atTop, atBottom, anchorY) {
+    if (!mainMap || isMobileMapCollapsed || currentDay === -1) return;
+    const trip = getCurrentTrip();
+    if (!trip) return;
 
+    if (atTop) {
+      if (lastScrollFocusPlaceId !== null) {
+        lastScrollFocusPlaceId = null;
+        highlightMapPin(null);
+        clearTimeout(mapFlyTimer);
+        if (currentMapBounds) {
+          mapFlyTimer = setTimeout(() => {
+            if (mainMap && currentMapBounds) {
+              mainMap.flyToBounds(currentMapBounds, { padding: [36, 36], maxZoom: 15, duration: 0.45 });
+            }
+          }, 90);
+        }
+      }
+      return;
+    }
+
+    const rows = Array.from(document.querySelectorAll("#place-list .timeline-row[data-place-id]"));
+    if (!rows.length) return;
+
+    const placeMap = new Map((trip.places || []).map(p => [p.id, p]));
+    const geoRows = rows
+      .map(row => ({ row, place: placeMap.get(row.dataset.placeId) }))
+      .filter(x => x.place && x.place.lat && x.place.lng);
+    if (!geoRows.length) return;
+
+    let target = null;
+    if (atBottom) {
+      target = geoRows[geoRows.length - 1].place;
+    } else {
+      for (const item of geoRows) {
+        const rect = item.row.getBoundingClientRect();
+        if (rect.top <= anchorY + 42) target = item.place;
+      }
+      if (!target) target = geoRows[0].place;
+    }
+
+    if (target && target.id !== lastScrollFocusPlaceId) {
+      lastScrollFocusPlaceId = target.id;
+      highlightMapPin(target.id);
+      clearTimeout(mapFlyTimer);
+      mapFlyTimer = setTimeout(() => {
+        if (!mainMap || isMobileMapCollapsed) return;
+        mainMap.closePopup();
+        const targetZoom = Math.max(mainMap.getZoom(), 13);
+        mainMap.flyTo([target.lat, target.lng], Math.min(targetZoom, 14), { duration: 0.45 });
+      }, 110);
+    }
+  }
+
+  function runScheduleScrollSpy() {
+    if (!window.currentTripId || currentTab !== "schedule") return;
+    const pillsBar = document.getElementById("day-pills");
     const isMobileSheet = window.innerWidth <= 900;
     const scrollEl = isMobileSheet ? document.getElementById("sheet-scroll-area") : null;
+    const scrollTop = scrollEl ? scrollEl.scrollTop : window.scrollY;
+    const atTop = scrollTop <= 18;
     const atBottom = scrollEl
       ? (scrollEl.scrollTop + scrollEl.clientHeight >= scrollEl.scrollHeight - 28)
       : ((window.innerHeight + window.scrollY) >= (document.documentElement.scrollHeight - 28));
     const anchorY = scrollEl
       ? (scrollEl.getBoundingClientRect().top + 36)
-      : (pillsBar.getBoundingClientRect().bottom + 32);
+      : (pillsBar ? pillsBar.getBoundingClientRect().bottom + 32 : 140);
+
+    // 1. Sync map camera & active pin to scrolled route order
+    syncMapToScroll(scrollEl, atTop, atBottom, anchorY);
+
+    // 2. Sync day pills when viewing 전체 (currentDay === 0)
+    if (currentDay !== 0 || !pillsBar) return;
+    const sections = Array.from(document.querySelectorAll("[data-day-section]"));
+    if (!sections.length) return;
 
     let activeD = null;
     if (atBottom) {
