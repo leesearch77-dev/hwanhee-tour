@@ -2998,7 +2998,7 @@
     renderMap();
   }
 
-  /* DRAG & DROP REORDERING (Handle Instant Drag + Card Long-Press 300ms) */
+  /* DRAG & DROP REORDERING (Handle Instant Drag + Card Long-Press 300ms + Edge Auto-Scroll) */
   let scheduleDragBound = false;
   function initScheduleDragAndDrop() {
     if (scheduleDragBound) return;
@@ -3012,6 +3012,8 @@
     let orderChanged = false;
     let longPressTimer = null;
     let pressStartX = 0, pressStartY = 0;
+    let lastDragClientY = 0;
+    let autoScrollRaf = null;
 
     function clearLongPress() {
       if (longPressTimer) {
@@ -3020,19 +3022,69 @@
       }
     }
 
-    function startDrag(row) {
+    function stopAutoScroll() {
+      if (autoScrollRaf) {
+        cancelAnimationFrame(autoScrollRaf);
+        autoScrollRaf = null;
+      }
+    }
+
+    function runAutoScrollLoop() {
+      if (!dragRow) { stopAutoScroll(); return; }
+      const isMobileSheet = window.innerWidth <= 900;
+      const scrollEl = isMobileSheet ? document.getElementById("sheet-scroll-area") : null;
+      const edgeZone = 78;
+      let delta = 0;
+
+      if (scrollEl) {
+        const rect = scrollEl.getBoundingClientRect();
+        if (lastDragClientY < rect.top + edgeZone) {
+          const ratio = Math.min(1, (rect.top + edgeZone - lastDragClientY) / edgeZone);
+          delta = -Math.max(4, Math.round(ratio * 16));
+        } else if (lastDragClientY > rect.bottom - edgeZone) {
+          const ratio = Math.min(1, (lastDragClientY - (rect.bottom - edgeZone)) / edgeZone);
+          delta = Math.max(4, Math.round(ratio * 16));
+        }
+        if (delta !== 0) {
+          const prevTop = scrollEl.scrollTop;
+          scrollEl.scrollTop += delta;
+          if (scrollEl.scrollTop !== prevTop) {
+            moveDrag(lastDragClientY);
+          }
+        }
+      } else {
+        const vh = window.innerHeight;
+        if (lastDragClientY < 110) {
+          delta = -Math.max(5, Math.round(((110 - lastDragClientY) / 110) * 16));
+        } else if (lastDragClientY > vh - 90) {
+          delta = Math.max(5, Math.round(((lastDragClientY - (vh - 90)) / 90) * 16));
+        }
+        if (delta !== 0) {
+          window.scrollBy(0, delta);
+          moveDrag(lastDragClientY);
+        }
+      }
+
+      autoScrollRaf = requestAnimationFrame(runAutoScrollLoop);
+    }
+
+    function startDrag(row, initialY) {
       if (!canEdit() || !row) return;
       dragList = row.closest(".day-drag-list");
       if (!dragList) return;
       dragRow = row;
       dragDay = parseInt(dragList.dataset.dayList, 10);
       orderChanged = false;
+      lastDragClientY = initialY || row.getBoundingClientRect().top;
       dragRow.classList.add("dragging-row");
       if (navigator.vibrate) { try { navigator.vibrate(20); } catch {} }
+      stopAutoScroll();
+      autoScrollRaf = requestAnimationFrame(runAutoScrollLoop);
     }
 
     function moveDrag(clientY) {
       if (!dragRow || !dragList) return;
+      lastDragClientY = clientY;
       const siblings = Array.from(dragList.querySelectorAll(":scope > .timeline-row")).filter(r => r !== dragRow);
       for (const sib of siblings) {
         const rect = sib.getBoundingClientRect();
@@ -3051,6 +3103,7 @@
 
     async function endDrag() {
       clearLongPress();
+      stopAutoScroll();
       if (!dragRow) return;
       dragRow.classList.remove("dragging-row");
       const finishedList = dragList;
@@ -3081,7 +3134,7 @@
       const handle = e.target.closest(".drag-handle");
       if (handle) {
         e.preventDefault();
-        startDrag(handle.closest(".timeline-row"));
+        startDrag(handle.closest(".timeline-row"), e.touches[0].clientY);
         return;
       }
       if (e.target.closest("a, button")) return;
@@ -3093,7 +3146,7 @@
       clearLongPress();
       longPressTimer = setTimeout(() => {
         longPressTimer = null;
-        startDrag(row);
+        startDrag(row, pressStartY);
       }, 300);
     }, { passive: false });
 
@@ -3117,7 +3170,7 @@
       const handle = e.target.closest(".drag-handle");
       if (handle) {
         e.preventDefault();
-        startDrag(handle.closest(".timeline-row"));
+        startDrag(handle.closest(".timeline-row"), e.clientY);
         return;
       }
       if (e.target.closest("a, button")) return;
@@ -3129,7 +3182,7 @@
       clearLongPress();
       longPressTimer = setTimeout(() => {
         longPressTimer = null;
-        startDrag(row);
+        startDrag(row, pressStartY);
       }, 300);
     });
     window.addEventListener("mousemove", (e) => {
@@ -3185,13 +3238,20 @@
       for (let d = 1; d <= days; d++) {
         opts.push(`<option value="${d}" ${p.day === d ? "selected" : ""}>${d}일차 (${formatDayDate(trip.startDate, d)})</option>`);
       }
+      const sameDayList = (trip.places || []).filter(x => x.day === p.day);
+      const curPos = Math.max(0, sameDayList.findIndex(x => x.id === p.id));
+      const orderOpts = sameDayList.map((item, idx) => {
+        const label = item.id === p.id ? `${idx + 1}번째 (현재 위치)` : `${idx + 1}번째 (${(item.name || "메모").slice(0, 10)} 앞)`;
+        return `<option value="${idx}" ${idx === curPos ? "selected" : ""}>${label}</option>`;
+      }).join("");
       dayInlineHtml = `
         <div class="psheet-inline-editor">
-          <div style="font-size:12px; font-weight:700; color:var(--muted); margin-bottom:6px;">📅 날짜 이동</div>
-          <div style="display:flex; gap:8px;">
-            <select id="ps-day-select">${opts.join("")}</select>
-            <button class="btn btn-primary btn-sm" onclick="saveSheetDay()">이동</button>
+          <div style="font-size:12px; font-weight:700; color:var(--muted); margin-bottom:6px;">📅 날짜 · 순서 이동</div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
+            <select id="ps-day-select" onchange="updateSheetOrderOptions()">${opts.join("")}</select>
+            <select id="ps-order-select">${orderOpts}</select>
           </div>
+          <button class="btn btn-primary btn-sm" style="width:100%; justify-content:center; padding:9px;" onclick="saveSheetDay()">선택한 날짜 · 순서로 이동</button>
         </div>`;
     }
 
@@ -3298,17 +3358,53 @@
     `;
   }
 
+  function updateSheetOrderOptions() {
+    const trip = getCurrentTrip();
+    const p = trip && (trip.places || []).find(x => x.id === activeSheetPlaceId);
+    const daySel = document.getElementById("ps-day-select");
+    const orderSel = document.getElementById("ps-order-select");
+    if (!trip || !p || !daySel || !orderSel) return;
+    const targetDay = parseInt(daySel.value, 10);
+    const othersInDay = (trip.places || []).filter(x => x.day === targetDay && x.id !== p.id);
+    const opts = [];
+    for (let i = 0; i <= othersInDay.length; i++) {
+      if (i === othersInDay.length) {
+        opts.push(`<option value="${i}" ${targetDay !== p.day ? "selected" : ""}>${i + 1}번째 (맨 마지막)</option>`);
+      } else {
+        const refName = (othersInDay[i].name || "메모").slice(0, 10);
+        opts.push(`<option value="${i}">${i + 1}번째 (${refName} 앞)</option>`);
+      }
+    }
+    orderSel.innerHTML = opts.join("");
+    if (targetDay === p.day) {
+      const sameDayList = (trip.places || []).filter(x => x.day === p.day);
+      const curPos = Math.max(0, sameDayList.findIndex(x => x.id === p.id));
+      orderSel.value = String(curPos);
+    }
+  }
+
   async function saveSheetDay() {
     if (!canEdit()) return;
     const trip = getCurrentTrip();
     const p = trip && trip.places.find(x => x.id === activeSheetPlaceId);
     if (!trip || !p) return;
-    p.day = parseInt(document.getElementById("ps-day-select").value, 10);
+    const targetDay = parseInt(document.getElementById("ps-day-select").value, 10);
+    const orderSel = document.getElementById("ps-order-select");
+    const targetIdx = orderSel ? parseInt(orderSel.value, 10) : 999;
+
+    p.day = targetDay;
+    const others = trip.places.filter(x => x.id !== p.id);
+    const targetDayList = others.filter(x => x.day === targetDay);
+    const nonTargetDayList = others.filter(x => x.day !== targetDay);
+    const clampedIdx = Math.max(0, Math.min(targetIdx, targetDayList.length));
+    targetDayList.splice(clampedIdx, 0, p);
+    trip.places = [...nonTargetDayList, ...targetDayList];
+
     activeSheetInlineMode = null;
     renderTripDetail();
     renderPlaceSheet();
     const saved = await window.upsertLocalTrip(trip, true);
-    if (saved) toast("📅 날짜가 변경되었습니다!");
+    if (saved) toast(`📅 ${targetDay === -1 ? "후보" : targetDay + "일차"} ${clampedIdx + 1}번째로 이동되었습니다!`);
   }
 
   async function saveSheetTime(val) {
