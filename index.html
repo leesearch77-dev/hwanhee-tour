@@ -1502,6 +1502,20 @@
   </div>
 </div>
 
+<!-- MODAL: BOOKING DETAIL VIEW -->
+<div id="modal-booking-detail" class="modal-backdrop" onclick="closeModal('modal-booking-detail')">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <h3 id="bkd-title" style="font-size:18px; font-weight:900;">🎫 예약 상세</h3>
+      <div style="display:flex; gap:6px; align-items:center;">
+        <button id="bkd-edit-btn" class="btn btn-outline btn-sm edit-only">수정</button>
+        <button onclick="closeModal('modal-booking-detail')">✕</button>
+      </div>
+    </div>
+    <div id="bkd-body"></div>
+  </div>
+</div>
+
 <!-- SLIDE GALLERY VIEWER (Photos & PDF) -->
 <div id="modal-lightbox" class="lightbox-backdrop" onclick="closePhotoLightbox()">
   <div class="gallery-topbar" onclick="event.stopPropagation()">
@@ -4677,22 +4691,63 @@
 
   /* BOOKINGS */
   let draftBookingPhotos = [];
+  function copyRawText(text) {
+    if (!text) return;
+    navigator.clipboard.writeText(text).then(() => toast("예약번호가 복사되었습니다!")).catch(() => toast("복사 실패"));
+  }
+
+  function openBookingDetail(id) {
+    const trip = getCurrentTrip();
+    const b = trip && (trip.bookings || []).find(x => x.id === id);
+    if (!b) return;
+    document.getElementById("bkd-title").textContent = "🎫 " + (b.title || "예약 상세");
+    const editBtn = document.getElementById("bkd-edit-btn");
+    if (editBtn) {
+      editBtn.onclick = () => { closeModal("modal-booking-detail"); openBookingModal(b.id); };
+    }
+    const photos = Array.isArray(b.photos) ? b.photos : [];
+    const safeCode = (b.code || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+    const photosHtml = photos.length
+      ? `<div style="margin-top:14px;">
+          <div style="font-size:12px; font-weight:700; color:var(--muted); margin-bottom:6px;">🖼️ 첨부 바우처 · 이미지 (${photos.length})</div>
+          <div class="place-photos">${photos.map(src => `<img class="place-photo-thumb" style="width:82px; height:82px;" src="${src}" onclick="openPhotoLightbox('${src.replace(/'/g, "\\'")}')" />`).join("")}</div>
+        </div>`
+      : "";
+    document.getElementById("bkd-body").innerHTML = `
+      ${b.code ? `
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; background:var(--primary-soft); border-radius:12px; padding:10px 12px; margin-bottom:12px;">
+          <div style="min-width:0;">
+            <div style="font-size:11px; font-weight:700; color:var(--muted);">예약 번호 / 바우처 코드</div>
+            <div style="font-family:monospace; font-size:15px; font-weight:900; color:var(--primary); word-break:break-all; margin-top:2px;">${b.code}</div>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" onclick="copyRawText('${safeCode}')">복사</button>
+        </div>` : ""}
+      <div>
+        <div style="font-size:12px; font-weight:700; color:var(--muted); margin-bottom:6px;">📝 메모</div>
+        <div style="background:#f8fafc; border-radius:12px; padding:12px 14px; font-size:14px; line-height:1.6; text-align:left; white-space:pre-line; color:${b.memo ? 'var(--text)' : '#9ca3af'};">${b.memo ? b.memo : "등록된 메모가 없습니다."}</div>
+      </div>
+      ${photosHtml}
+    `;
+    document.getElementById("modal-booking-detail").classList.add("open");
+    pushOverlayHistory("modal");
+  }
+
   function renderBookings(trip) {
     const el = document.getElementById("booking-list");
     const list = trip.bookings || [];
     el.innerHTML = list.length ? list.map(b => {
       const photosHtml = Array.isArray(b.photos) && b.photos.length
-        ? `<div class="place-photos">${b.photos.map(src => `<img class="place-photo-thumb" src="${src}" onclick="openPhotoLightbox('${src.replace(/'/g, "\\'")}')" />`).join("")}</div>`
+        ? `<div class="place-photos">${b.photos.map(src => `<img class="place-photo-thumb" src="${src}" onclick="event.stopPropagation(); openPhotoLightbox('${src.replace(/'/g, "\\'")}')" />`).join("")}</div>`
         : "";
       return `
-      <div class="row-item" style="align-items:flex-start;">
+      <div class="row-item" style="align-items:flex-start; cursor:pointer;" onclick="openBookingDetail('${b.id}')">
         <div style="min-width:0; flex:1;">
           <div style="font-weight:800; font-size:15px;">${b.title}</div>
           ${b.code ? `<div style="font-family:monospace; color:var(--primary); font-size:13px; margin-top:2px;">${b.code}</div>` : ""}
-          ${b.memo ? `<div class="muted" style="margin-top:3px; white-space:pre-line;">${b.memo}</div>` : ""}
+          ${b.memo ? `<div class="muted" style="margin-top:3px; white-space:pre-line; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;">${b.memo}</div>` : ""}
           ${photosHtml}
         </div>
-        <div class="edit-only" style="display:flex; gap:4px; flex-shrink:0;">
+        <div class="edit-only" style="display:flex; gap:4px; flex-shrink:0;" onclick="event.stopPropagation()">
           <button class="btn btn-outline btn-sm" onclick="openBookingModal('${b.id}')">수정</button>
           <button class="btn btn-danger btn-sm" onclick="deleteBooking('${b.id}')">삭제</button>
         </div>
