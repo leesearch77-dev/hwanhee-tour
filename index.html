@@ -2781,7 +2781,8 @@
     const base = new Date(startDate + "T00:00:00");
     if (isNaN(base.getTime())) return `Day ${dayNum}`;
     base.setDate(base.getDate() + (dayNum - 1));
-    return `${base.getMonth() + 1}.${String(base.getDate()).padStart(2, "0")}`;
+    const weekdays = ["일", "월", "화", "수", "목", "금", "토"];
+    return `${base.getMonth() + 1}.${String(base.getDate()).padStart(2, "0")}(${weekdays[base.getDay()]})`;
   }
 
   function formatTravelLeg(km) {
@@ -3778,7 +3779,7 @@
     if (!trip) return;
     const days = getDaysCount(trip);
     const dayOpts = [`<option value="-1">⭐ 후보 (날짜 미정)</option>`];
-    for (let i = 1; i <= days; i++) dayOpts.push(`<option value="${i}">${i}일차 (${formatShortDate(trip.startDate, i)})</option>`);
+    for (let i = 1; i <= days; i++) dayOpts.push(`<option value="${i}">${i}일차 · ${formatShortDate(trip.startDate, i)}</option>`);
     document.getElementById("p-day").innerHTML = dayOpts.join("");
     document.getElementById("p-search").value = "";
     document.getElementById("p-search-results").innerHTML = "";
@@ -4394,7 +4395,7 @@
     if (!trip) return;
     const days = getDaysCount(trip);
     const dayOpts = [`<option value="0">여행 준비 (사전 결제)</option>`];
-    for (let i = 1; i <= days; i++) dayOpts.push(`<option value="${i}">${i}일차 (${formatShortDate(trip.startDate, i)})</option>`);
+    for (let i = 1; i <= days; i++) dayOpts.push(`<option value="${i}">${i}일차 · ${formatShortDate(trip.startDate, i)}</option>`);
     document.getElementById("e-day").innerHTML = dayOpts.join("");
 
     const curOrder = ["KRW", trip.currency || "JPY", "JPY", "USD", "EUR", "THB", "VND"].filter((v, i, a) => v && a.indexOf(v) === i);
